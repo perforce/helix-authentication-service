@@ -1,6 +1,6 @@
                             Release Notes for
                         P4 Authentication Service (P4AS)
-                            Version 2025.2
+                            Version 2025.2.1
 
 
 Introduction
@@ -115,6 +115,24 @@ Third Party Licenses
 
 
 Changes in every release: Bugs Fixed, New Functionality
+
+----------------------------------------------------------------------
+Other changes in 2025.2.1 (${ID_REL_BASE}/${ID_PATCH}) (${DATE})
+
+    HAS-669 (Change #3152809)
+        Configure script generates a random value for SESSION_SECRET.
+ 
+    HAS-670 (Change #3152810)
+        Configure script generates a random value for BEARER_TOKEN.
+
+    HAS-711 (Change #3152812)
+        Stop trusting default BEARER_TOKEN, fail closed on SCIM. If using
+        SCIM, change the BEARER_TOKEN from the default value.
+
+    HAS-714 (Change #3152817)
+        Remove default SESSION_SECRET, add SESSION_SECRET_FILE setting. If
+        REDIS_URL or SENTINEL_CONFIG is set, the service now refuses to start
+        without a new SESSION_SECRET or the new SESSION_SECRET_FILE.
 
 ----------------------------------------------------------------------
 New functionality in 2025.2 (2025.2/2867560) (2025/12/10)
