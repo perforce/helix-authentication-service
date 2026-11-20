@@ -1090,11 +1090,13 @@ describe('HelixEntity repository', function () {
       const query = new Query()
       try {
         await repository.getUsers(query)
+        assert.fail('should have raised Error')
       } catch (err) {
         // having auto-established trust, the connection proceeds far enough to
         // fail authentication; a secure-by-default server reports an invalid
-        // password rather than revealing whether the user exists
-        assert.match(err.message, /User bruno doesn't exist|Password invalid/)
+        // password rather than revealing whether the user exists, while p4d
+        // 2026.1 and later report that a password must be set
+        assert.match(err.message, /User bruno doesn't exist|Password invalid|Password must be set/)
       }
     })
   })
