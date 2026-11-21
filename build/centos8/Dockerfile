@@ -7,15 +7,15 @@ FROM rockylinux:8 AS rocky8-build
 ARG NODE_VERSION=24
 
 # Enable package documentation as we need the Node.js license file.
-RUN sed -i '/nodocs/d' /etc/yum.conf
+RUN sed -i '/nodocs/d' /etc/dnf/dnf.conf
 
 #
 # install build and packaging prerequisites
 #
 ADD https://rpm.nodesource.com/setup_${NODE_VERSION}.x setup_${NODE_VERSION}.x
 RUN bash setup_${NODE_VERSION}.x
-RUN yum -y install nodejs
-RUN yum -q -y install rpmdevtools rpm-build curl gcc-c++ git make
+RUN yum -y --refresh install nodejs
+RUN yum -q -y --refresh install rpmdevtools rpm-build curl gcc-c++ git make
 
 ARG ID_REL_BASE=2026.1.0
 ARG ID_PATCH=9999999
