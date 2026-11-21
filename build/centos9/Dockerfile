@@ -6,16 +6,18 @@ FROM rockylinux:9 AS rocky9-build
 #
 ARG NODE_VERSION=24
 
-# Enable package documentation as we need the Node.js license file.
-RUN sed -i '/nodocs/d' /etc/yum.conf
+# Enable package documentation as we need the Node.js license file. Note that
+# /etc/yum.conf is a symlink to /etc/dnf/dnf.conf and `sed -i` would replace the
+# link with a regular file rather than modifying the file that dnf reads.
+RUN sed -i '/nodocs/d' /etc/dnf/dnf.conf
 
 #
 # install build and packaging prerequisites
 #
 ADD https://rpm.nodesource.com/setup_${NODE_VERSION}.x setup_${NODE_VERSION}.x
 RUN bash setup_${NODE_VERSION}.x
-RUN yum -y install nodejs
-RUN yum -q -y install rpmdevtools rpm-build gcc-c++ git make
+RUN yum -y --refresh install nodejs
+RUN yum -q -y --refresh install rpmdevtools rpm-build gcc-c++ git make
 
 ARG ID_REL_BASE=2026.1.0
 ARG ID_PATCH=9999999
