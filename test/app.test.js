@@ -3,6 +3,7 @@
 //
 import { assert } from 'chai'
 import { after, describe, it, run } from 'mocha'
+import request from 'supertest'
 // Load the test environment before the bulk of our code initializes, otherwise
 // it will be too late due to the `import` early-binding behavior.
 import 'helix-auth-svc/test/env.js'
@@ -34,6 +35,35 @@ setTimeout(function () {
       temporaryRepository.set('TRUST_PROXY', 'loopback')
       const app = await createApp()
       assert.equal(app.get('trust proxy'), 'loopback')
+    })
+  })
+
+  describe('Admin interface without HTTPS (HAS-742)', function () {
+    after(function () {
+      temporaryRepository.delete('SVC_BASE_URI')
+    })
+
+    it('should explain that HTTPS is required when nothing uses HTTPS', async function () {
+      temporaryRepository.set('SVC_BASE_URI', 'http://localhost:3000')
+      const app = await createApp()
+      const res = await request(app).get('/admin/')
+      assert.equal(res.status, 403)
+      assert.include(res.text, 'must be accessed using HTTPS')
+      assert.notInclude(res.get('Content-Security-Policy'), 'upgrade-insecure-requests')
+    })
+
+    it('should pass through a request forwarded by a TLS proxy', async function () {
+      temporaryRepository.set('SVC_BASE_URI', 'http://localhost:3000')
+      const app = await createApp()
+      const res = await request(app).get('/admin/').set('X-Forwarded-Proto', 'https')
+      assert.notEqual(res.status, 403)
+    })
+
+    it('should not interfere when SVC_BASE_URI uses https', async function () {
+      temporaryRepository.set('SVC_BASE_URI', 'https://localhost:3000')
+      const app = await createApp()
+      const res = await request(app).get('/admin/')
+      assert.notEqual(res.status, 403)
     })
   })
 

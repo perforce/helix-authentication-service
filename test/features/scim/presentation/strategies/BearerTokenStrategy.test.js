@@ -88,7 +88,7 @@ describe('BearerTokenStrategy', function () {
     settingsRepository.set('PROVISIONING', {
       providers: [
         { bearerToken: 'frisbee dog', domain: 'canine' },
-        { bearerToken: 'keyboard cat', domain: 'feline' }
+        { bearerToken: 'tabby cat', domain: 'feline' }
       ]
     })
     // act
@@ -105,16 +105,33 @@ describe('BearerTokenStrategy', function () {
     settingsRepository.set('PROVISIONING', {
       providers: [
         { bearerToken: 'frisbee dog', domain: 'canine' },
-        { bearerToken: 'keyboard cat', domain: 'feline' }
+        { bearerToken: 'tabby cat', domain: 'feline' }
       ]
     })
     // act
-    strategy._verify('a2V5Ym9hcmQgY2F0', (err, user, extra) => {
+    strategy._verify('dGFiYnkgY2F0', (err, user, extra) => {
       // assert
       assert.isNull(err)
       assert.propertyVal(user, 'userName', 'unused')
       assert.propertyVal(user, 'domain', 'feline')
       assert.equal(extra.scope, 'all')
+      done()
+    })
+  })
+
+  it('should return false if provider token is the well-known default (HAS-743)', function (done) {
+    // arrange
+    settingsRepository.set('PROVISIONING', {
+      providers: [
+        { bearerToken: 'frisbee dog', domain: 'canine' },
+        { bearerToken: 'keyboard cat', domain: 'feline' }
+      ]
+    })
+    // act
+    strategy._verify('a2V5Ym9hcmQgY2F0', (err, user) => {
+      // assert
+      assert.isNull(err)
+      assert.isFalse(user)
       done()
     })
   })

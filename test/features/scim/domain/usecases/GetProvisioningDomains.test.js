@@ -147,7 +147,7 @@ describe('GetProvisioningDomains use case', function () {
     // arrange
     settingsRepository.set('PROVISIONING', {
       providers: [
-        { bearerToken: 'keyboard cat', domain: '-=not_valid/+' }
+        { bearerToken: 'tabby cat', domain: '-=not_valid/+' }
       ]
     })
     // act
@@ -164,7 +164,7 @@ describe('GetProvisioningDomains use case', function () {
     // arrange
     settingsRepository.set('PROVISIONING', {
       providers: [
-        { bearerToken: 'keyboard cat', domain: 'canine' },
+        { bearerToken: 'tabby cat', domain: 'canine' },
         { bearerToken: 'frisbee dog', domain: 'canine' }
       ]
     })
@@ -182,8 +182,8 @@ describe('GetProvisioningDomains use case', function () {
     // arrange
     settingsRepository.set('PROVISIONING', {
       providers: [
-        { bearerToken: 'keyboard cat', domain: 'canine' },
-        { bearerToken: 'keyboard cat', domain: 'feline' }
+        { bearerToken: 'tabby cat', domain: 'canine' },
+        { bearerToken: 'tabby cat', domain: 'feline' }
       ]
     })
     // act
@@ -200,7 +200,7 @@ describe('GetProvisioningDomains use case', function () {
     // arrange
     settingsRepository.set('PROVISIONING', {
       providers: [
-        { bearerToken: 'keyboard cat' }
+        { bearerToken: 'tabby cat' }
       ]
     })
     // act
@@ -220,7 +220,7 @@ describe('GetProvisioningDomains use case', function () {
     settingsRepository.set('PROVISIONING', {
       providers: [
         { bearerTokenFile: tokenFile, domain: 'canine' },
-        { bearerToken: 'keyboard cat', domain: 'feline' }
+        { bearerToken: 'tabby cat', domain: 'feline' }
       ]
     })
     // act
@@ -229,12 +229,12 @@ describe('GetProvisioningDomains use case', function () {
     assert.equal(results[0].domain, 'canine')
     assert.equal(results[1].domain, 'feline')
     assert.equal(results[0].bearerToken, 'frisbee dog')
-    assert.equal(results[1].bearerToken, 'keyboard cat')
+    assert.equal(results[1].bearerToken, 'tabby cat')
   })
 
   it('should prefer new settings over classic BEARER_TOKEN', async function () {
     // arrange
-    settingsRepository.set('BEARER_TOKEN', 'keyboard cat')
+    settingsRepository.set('BEARER_TOKEN', 'tabby cat')
     const tokenFile = temporaryFile({ extension: 'txt' })
     await fs.writeFile(tokenFile, 'frisbee dog')
     settingsRepository.set('PROVISIONING', {
@@ -250,5 +250,35 @@ describe('GetProvisioningDomains use case', function () {
     assert.equal(results[1].domain, 'feline')
     assert.equal(results[0].bearerToken, 'frisbee dog')
     assert.equal(results[1].bearerToken, 'musical meow')
+  })
+
+  it('should leave out a provider using the well-known default (HAS-743)', async function () {
+    // arrange
+    settingsRepository.set('PROVISIONING', {
+      providers: [
+        { bearerToken: 'keyboard cat', domain: 'feline' },
+        { bearerToken: 'frisbee dog', domain: 'canine' }
+      ]
+    })
+    // act
+    const results = await usecase()
+    // assert
+    assert.lengthOf(results, 1)
+    assert.equal(results[0].domain, 'canine')
+  })
+
+  it('should leave out a provider whose token file holds the default (HAS-743)', async function () {
+    // arrange
+    const tokenFile = temporaryFile({ extension: 'txt' })
+    await fs.writeFile(tokenFile, 'keyboard cat\n')
+    settingsRepository.set('PROVISIONING', {
+      providers: [
+        { bearerTokenFile: tokenFile, domain: 'feline' }
+      ]
+    })
+    // act
+    const results = await usecase()
+    // assert
+    assert.isEmpty(results)
   })
 })

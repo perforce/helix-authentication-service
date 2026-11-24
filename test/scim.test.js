@@ -448,7 +448,7 @@ setTimeout(function () {
     })
 
     describe('Multiple servers', function () {
-      const authTokenF = 'Bearer a2V5Ym9hcmQgY2F0'
+      const authTokenF = 'Bearer dGFiYnkgY2F0'
       const authTokenB = 'Bearer c3VyZmluZyBib2Fy'
       let p4config
 
@@ -462,7 +462,7 @@ setTimeout(function () {
           helpers.establishSuper(p4config)
           settings.set('PROVISIONING', {
             providers: [
-              { bearerToken: 'keyboard cat', domain: 'feline' },
+              { bearerToken: 'tabby cat', domain: 'feline' },
               { bearerToken: 'surfing boar', domain: 'bovine' }
             ],
             servers: [{
