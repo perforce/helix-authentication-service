@@ -19,6 +19,9 @@ import * as runner from 'helix-auth-svc/test/runner.js'
 import * as sut from 'helix-auth-svc/lib/status.js'
 
 describe('Service status', function () {
+  // network calls on the build system can be very slow
+  this.timeout(60000)
+
   describe('summary status', function () {
     it('should report not ok if any not ok', async function () {
       const results = ['ok', 'ok', 'not ok', 'ok']
@@ -78,8 +81,6 @@ describe('Service status', function () {
     })
 
     it('should report soon-to-expire certificate', async function () {
-      // this test can take a randomly long time to run
-      this.timeout(30000)
       const keyfile = temporaryFile({ extension: 'key' })
       const certfile = temporaryFile({ extension: 'crt' })
       await makeExpiringCert(keyfile, certfile)
@@ -115,8 +116,6 @@ describe('Service status', function () {
     })
 
     it('should report soon-to-expire certificate', async function () {
-      // this test can take a randomly long time to run
-      this.timeout(30000)
       const keyfile = temporaryFile({ extension: 'key' })
       const certfile = temporaryFile({ extension: 'crt' })
       await makeExpiringCert(keyfile, certfile)
@@ -191,8 +190,6 @@ describe('Service status', function () {
     })
 
     it('should report soon-to-expire certificate', async function () {
-      // this test can take a randomly long time to run
-      this.timeout(30000)
       const keyfile = temporaryFile({ extension: 'key' })
       const certfile = temporaryFile({ extension: 'crt' })
       await makeExpiringCert(keyfile, certfile)
@@ -224,7 +221,6 @@ describe('Service status', function () {
       if (process.env.UNIT_ONLY) {
         this.skip()
       } else {
-        this.timeout(10000)
         process.env.NODE_TLS_REJECT_UNAUTHORIZED = 0
         // mute the warning from node about disabling TLS validation
         const unmute = mute(process.stderr)
@@ -252,7 +248,6 @@ describe('Service status', function () {
       if (process.env.UNIT_ONLY) {
         this.skip()
       } else {
-        this.timeout(10000)
         process.env.NODE_TLS_REJECT_UNAUTHORIZED = 0
         // mute the warning from node about disabling TLS validation
         const unmute = mute(process.stderr)
@@ -301,8 +296,6 @@ describe('Service status', function () {
       if (process.env.UNIT_ONLY) {
         this.skip()
       } else {
-        // this test can take a randomly long time to run
-        this.timeout(30000)
         // arrange
         const settingsRepository = new MapSettingsRepository()
         settingsRepository.set('REDIS_URL', 'redis://redis.doc:6379')
@@ -320,8 +313,6 @@ describe('Service status', function () {
       if (process.env.UNIT_ONLY) {
         this.skip()
       } else {
-        // this test can take a randomly long time to run
-        this.timeout(30000)
         // arrange
         const settingsRepository = new MapSettingsRepository()
         settingsRepository.set('REDIS_URL', 'rediss://rediss.doc:6389')
@@ -348,7 +339,6 @@ describe('Service status', function () {
       if (process.env.UNIT_ONLY) {
         this.skip()
       } else {
-        this.timeout(30000)
         p4config = await runner.startServer('./tmp/p4d/status-unit')
         helpers.establishSuper(p4config)
         // logout so we can test every case
@@ -363,7 +353,6 @@ describe('Service status', function () {
 
     after(async function () {
       if (process.env.UNIT_ONLY === undefined) {
-        this.timeout(30000)
         await runner.stopServer(p4config)
       }
     })

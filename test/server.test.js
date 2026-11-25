@@ -6,6 +6,9 @@ import { describe, it } from 'mocha'
 import * as sut from 'helix-auth-svc/lib/server.js'
 
 describe('Server basics', function () {
+  // network calls on the build system can be very slow
+  this.timeout(60000)
+
   describe('getPort', function () {
     it('should default to 3000', function () {
       assert.equal(sut.getPort(new Map()), '3000')

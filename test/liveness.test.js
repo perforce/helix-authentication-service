@@ -36,6 +36,9 @@ const agent = request.agent(server)
 //
 setTimeout(function () {
   describe('Liveness requests', function () {
+    // network calls on the build system can be very slow
+    this.timeout(60000)
+
     it('should indicate error if redis not working', function (done) {
       container.register({
         isReady: asFunction(IsNotReady),

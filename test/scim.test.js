@@ -30,6 +30,9 @@ const agent = request.agent(server)
 
 setTimeout(function () {
   describe('User provisioning', function () {
+    // network calls on the build system can be very slow
+    this.timeout(60000)
+
 
     describe('Single server', function () {
       const authToken = 'Bearer ZGFuZ2VyIG1vdXNl'
@@ -40,7 +43,6 @@ setTimeout(function () {
         if (process.env.UNIT_ONLY) {
           this.skip()
         } else {
-          this.timeout(30000)
           p4config = await runner.startServer('./tmp/p4d/provisioning')
           helpers.establishSuper(p4config)
           settings.set('P4PORT', p4config.port)
@@ -54,14 +56,12 @@ setTimeout(function () {
 
       after(async function () {
         if (process.env.UNIT_ONLY === undefined) {
-          this.timeout(30000)
           await runner.stopServer(p4config)
         }
       })
 
       describe('Add, rename, deactivate', function () {
         it('should create a user via POST', function (done) {
-          this.timeout(10000)
           agent
             .post('/scim/v2/Users')
             .trustLocalhost(true)
@@ -97,7 +97,6 @@ setTimeout(function () {
         // TODO: Okta SCIM client does second GET on the user
 
         it('should rename user via PUT', function (done) {
-          this.timeout(10000)
           agent
             .put('/scim/v2/Users/user-pparker')
             .trustLocalhost(true)
@@ -128,7 +127,6 @@ setTimeout(function () {
         })
 
         it('should return 404 for old user name', function (done) {
-          this.timeout(10000)
           agent
             .get('/scim/v2/Users/user-pparker')
             .trustLocalhost(true)
@@ -144,7 +142,6 @@ setTimeout(function () {
         })
 
         it('should deactivate user via PUT', function (done) {
-          this.timeout(10000)
           agent
             .put('/scim/v2/Users/user-peteparker')
             .trustLocalhost(true)
@@ -173,7 +170,6 @@ setTimeout(function () {
         })
 
         it('should have marked user as inactive in p4', async function () {
-          this.timeout(10000)
           const p4 = new P4({
             P4PORT: p4config.port,
             P4USER: p4config.user,
@@ -199,7 +195,6 @@ setTimeout(function () {
         if (process.env.UNIT_ONLY) {
           this.skip()
         } else {
-          this.timeout(30000)
           p4config = await runner.startSslServer('./tmp/p4d/ssl_provisioning')
           helpers.establishTrust(p4config)
           helpers.establishSuper(p4config)
@@ -217,14 +212,12 @@ setTimeout(function () {
 
       after(async function () {
         if (process.env.UNIT_ONLY === undefined) {
-          this.timeout(30000)
           await runner.stopServer(p4config)
         }
       })
 
       describe('Add and retrieve user', function () {
         it('should create a user via POST', function (done) {
-          this.timeout(10000)
           agent
             .post('/scim/v2/Users')
             .trustLocalhost(true)
@@ -256,7 +249,6 @@ setTimeout(function () {
         })
 
         it('should GET user', function (done) {
-          this.timeout(10000)
           agent
             .get('/scim/v2/Users/user-pparker')
             .trustLocalhost(true)
@@ -282,7 +274,6 @@ setTimeout(function () {
         // 2. create users that will be added to the group
         // 3. patch the group for each user to be added
         it('should POST group with no members', function (done) {
-          this.timeout(10000)
           agent
             .post('/scim/v2/Groups')
             .trustLocalhost(true)
@@ -306,7 +297,6 @@ setTimeout(function () {
         })
 
         it('should create first user via POST', function (done) {
-          this.timeout(10000)
           agent
             .post('/scim/v2/Users')
             .trustLocalhost(true)
@@ -338,7 +328,6 @@ setTimeout(function () {
         })
 
         it('should create second user via POST', function (done) {
-          this.timeout(10000)
           agent
             .post('/scim/v2/Users')
             .trustLocalhost(true)
@@ -370,7 +359,6 @@ setTimeout(function () {
         })
 
         it('should PATCH first user into group', function (done) {
-          this.timeout(10000)
           agent
             .patch('/scim/v2/Groups/HasMembers')
             .trustLocalhost(true)
@@ -401,7 +389,6 @@ setTimeout(function () {
         })
 
         it('should PATCH second user into group', function (done) {
-          this.timeout(10000)
           agent
             .patch('/scim/v2/Groups/HasMembers')
             .trustLocalhost(true)
@@ -457,7 +444,6 @@ setTimeout(function () {
         if (process.env.UNIT_ONLY) {
           this.skip()
         } else {
-          this.timeout(30000)
           p4config = await runner.startServer('./tmp/p4d/multi-scim')
           helpers.establishSuper(p4config)
           settings.set('PROVISIONING', {
@@ -479,14 +465,12 @@ setTimeout(function () {
 
       after(async function () {
         if (process.env.UNIT_ONLY === undefined) {
-          this.timeout(30000)
           await runner.stopServer(p4config)
         }
       })
 
       describe('Manage users and their externalId', function () {
         it('should POST user from feline domain', function (done) {
-          this.timeout(10000)
           agent
             .post('/scim/v2/Users')
             .trustLocalhost(true)
@@ -518,7 +502,6 @@ setTimeout(function () {
         })
 
         it('should GET user for feline domain', function (done) {
-          this.timeout(10000)
           agent
             .get('/scim/v2/Users/user-pparker')
             .trustLocalhost(true)
@@ -539,7 +522,6 @@ setTimeout(function () {
         })
 
         it('should GET user for bovine domain', function (done) {
-          this.timeout(10000)
           agent
             .get('/scim/v2/Users/user-pparker')
             .trustLocalhost(true)
@@ -560,7 +542,6 @@ setTimeout(function () {
         })
 
         it('should PATCH user externalId for bovine domain', function (done) {
-          this.timeout(10000)
           agent
             .patch('/scim/v2/Users/user-pparker')
             .trustLocalhost(true)
@@ -590,7 +571,6 @@ setTimeout(function () {
         })
 
         it('should GET user for bovine domain', function (done) {
-          this.timeout(10000)
           agent
             .get('/scim/v2/Users/user-pparker')
             .trustLocalhost(true)
@@ -611,7 +591,6 @@ setTimeout(function () {
         })
 
         it('should PUT updated user from feline domain', function (done) {
-          this.timeout(10000)
           agent
             .put('/scim/v2/Users/user-pparker')
             .trustLocalhost(true)
@@ -642,7 +621,6 @@ setTimeout(function () {
         })
 
         it('should GET (unchanged) user for bovine domain', function (done) {
-          this.timeout(10000)
           agent
             .get('/scim/v2/Users/user-pparker')
             .trustLocalhost(true)
@@ -663,7 +641,6 @@ setTimeout(function () {
         })
 
         it('should GET users for feline domain', function (done) {
-          this.timeout(10000)
           agent
             .get('/scim/v2/Users')
             .trustLocalhost(true)
@@ -682,7 +659,6 @@ setTimeout(function () {
         })
 
         it('should GET users for bovine domain', function (done) {
-          this.timeout(10000)
           agent
             .get('/scim/v2/Users')
             .trustLocalhost(true)
@@ -703,7 +679,6 @@ setTimeout(function () {
 
       describe('Manage groups and their externalId', function () {
         it('should POST group from feline domain', function (done) {
-          this.timeout(10000)
           agent
             .post('/scim/v2/Groups')
             .trustLocalhost(true)
@@ -727,7 +702,6 @@ setTimeout(function () {
         })
 
         it('should GET group for feline domain', function (done) {
-          this.timeout(10000)
           agent
             .get('/scim/v2/Groups/group-Managers')
             .trustLocalhost(true)
@@ -745,7 +719,6 @@ setTimeout(function () {
         })
 
         it('should GET group for bovine domain', function (done) {
-          this.timeout(10000)
           agent
             .get('/scim/v2/Groups/group-Managers')
             .trustLocalhost(true)
@@ -763,7 +736,6 @@ setTimeout(function () {
         })
 
         it('should PATCH group externalId for bovine domain', function (done) {
-          this.timeout(10000)
           agent
             .patch('/scim/v2/Groups/group-Managers')
             .trustLocalhost(true)
@@ -790,7 +762,6 @@ setTimeout(function () {
         })
 
         it('should GET group for bovine domain', function (done) {
-          this.timeout(10000)
           agent
             .get('/scim/v2/Groups/group-Managers')
             .trustLocalhost(true)
@@ -808,7 +779,6 @@ setTimeout(function () {
         })
 
         it('should PUT updated group from feline domain', function (done) {
-          this.timeout(10000)
           agent
             .put('/scim/v2/Groups/group-Managers')
             .trustLocalhost(true)
@@ -832,7 +802,6 @@ setTimeout(function () {
         })
 
         it('should GET (unchanged) group for bovine domain', function (done) {
-          this.timeout(10000)
           agent
             .get('/scim/v2/Groups/group-Managers')
             .trustLocalhost(true)
@@ -850,7 +819,6 @@ setTimeout(function () {
         })
 
         it('should GET groups for feline domain', function (done) {
-          this.timeout(10000)
           agent
             .get('/scim/v2/Groups')
             .trustLocalhost(true)
@@ -869,7 +837,6 @@ setTimeout(function () {
         })
 
         it('should GET groups for bovine domain', function (done) {
-          this.timeout(10000)
           agent
             .get('/scim/v2/Groups')
             .trustLocalhost(true)
