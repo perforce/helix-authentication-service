@@ -14,6 +14,9 @@ const temporaryRepository = container.resolve('temporaryRepository')
 
 setTimeout(function () {
   describe('Express app settings', function () {
+    // network calls on the build system can be very slow
+    this.timeout(60000)
+
     after(function () {
       temporaryRepository.delete('TRUST_PROXY')
     })
@@ -39,6 +42,9 @@ setTimeout(function () {
   })
 
   describe('Admin interface without HTTPS (HAS-742)', function () {
+    // network calls on the build system can be very slow
+    this.timeout(60000)
+
     after(function () {
       temporaryRepository.delete('SVC_BASE_URI')
     })
