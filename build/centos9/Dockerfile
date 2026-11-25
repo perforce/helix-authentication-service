@@ -14,10 +14,11 @@ RUN sed -i '/nodocs/d' /etc/dnf/dnf.conf
 #
 # install build and packaging prerequisites
 #
-ADD https://rpm.nodesource.com/setup_${NODE_VERSION}.x setup_${NODE_VERSION}.x
-RUN bash setup_${NODE_VERSION}.x
-RUN yum -y --refresh install nodejs
-RUN yum -q -y --refresh install rpmdevtools rpm-build gcc-c++ git make
+COPY --chmod=0755 build/retry.sh /usr/local/bin/retry
+RUN retry curl -fsSL -o setup_${NODE_VERSION}.x https://rpm.nodesource.com/setup_${NODE_VERSION}.x
+RUN retry bash setup_${NODE_VERSION}.x
+RUN retry yum -y --refresh install nodejs
+RUN retry yum -q -y --refresh install rpmdevtools rpm-build gcc-c++ git make
 
 ARG ID_REL_BASE=2025.2.0
 ARG ID_PATCH=9999999
