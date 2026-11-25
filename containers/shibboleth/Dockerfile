@@ -43,6 +43,12 @@ RUN cd shibboleth-identity-provider-4.3.3 && \
     -Didp.property.file=/build/idp.properties \
     -Didp.src.dir=/build/shibboleth-identity-provider-4.3.3
 WORKDIR /opt/shibboleth-idp
+# Keep IdP sessions on the server rather than in browser storage, so that an
+# SP-initiated LogoutRequest can be matched to the session by NameID and
+# SessionIndex (secondaryServiceIndex); otherwise logout fails with
+# UnknownPrincipal (HAS-746).
+RUN sed -i 's/^#idp.session.StorageService = .*/idp.session.StorageService = shibboleth.StorageService/' ./conf/idp.properties && \
+    grep -q '^idp.session.StorageService = shibboleth.StorageService' ./conf/idp.properties
 ADD attribute-resolver.xml ./conf/attribute-resolver.xml
 ADD ldap.properties ./conf/ldap.properties
 ADD metadata-providers.xml ./conf/metadata-providers.xml

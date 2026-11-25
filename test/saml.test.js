@@ -181,13 +181,15 @@ describe('SAML authentication', function () {
   it('should log out of SAML identity provider', async function () {
     this.timeout(600000)
     await driver.get('https://authen.doc/saml/logout')
-    // wait for the SAML response submit form
-    const submitButton = await driver.wait(until.elementLocated(By.css('input[type="submit"]')))
-    await submitButton.click()
-    const divElem = await driver.wait(until.elementLocated(
-      By.xpath('//section[contains(@class, "Site-content")]/div')))
-    const divText = await divElem.getText()
-    assert.include(divText, 'Logout successful')
+    // The IdP finds the session named in the LogoutRequest, ends it, and shows
+    // its own logout page; it returns the LogoutResponse to the service from a
+    // hidden iframe, so the browser stays on that page. Before HAS-746 the IdP
+    // rejected the request (UnknownPrincipal) and the test only passed because
+    // node-saml < 5.2 did not check the status of a POST LogoutResponse.
+    const section = await driver.wait(until.elementLocated(By.css('main section')))
+    const sectionText = await section.getText()
+    assert.include(sectionText, 'You have been logged out of the following service')
+    assert.include(sectionText, 'urn:example:sp')
   })
 
   it('should return valid SAML metadata', function (done) {
