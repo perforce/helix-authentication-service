@@ -9,8 +9,9 @@ FROM ubuntu:26.04
 # The docker base images are generally minimal, and our install and configure
 # scripts have certain requirements, so install those now.
 ENV DEBIAN_FRONTEND=noninteractive
-RUN apt-get -q update --fix-missing && \
-    apt-get -q -y install curl iputils-ping sudo systemd-sysv
+COPY --chmod=0755 build/retry.sh /usr/local/bin/retry
+RUN retry sh -c 'apt-get -q update && \
+    apt-get -q -y install curl iputils-ping sudo systemd-sysv'
 
 # The install and configure scripts want to run as a non-root user, while
 # systemd must run as root, so create the user for the test script to utilize,
