@@ -8,21 +8,22 @@ FROM rockylinux:8
 
 # The docker base images are generally minimal, and our install and configure
 # scripts have certain requirements, so install those now.
-RUN yum -q -y install patch sudo which
+COPY --chmod=0755 build/retry.sh /usr/local/bin/retry
+RUN retry yum -q -y install patch sudo which
 
 ARG APT_URL="http://package.perforce.com/apt/ubuntu"
 ARG PUB_KEY="http://package.perforce.com/perforce.pubkey"
 ARG P4PORT="0.0.0.0:1666"
 
 # install p4 and p4d using packages
-RUN rpm --import http://package.perforce.com/perforce.pubkey
+RUN retry rpm --import http://package.perforce.com/perforce.pubkey
 RUN echo -e '[perforce]\n\
 name=Perforce\n\
 baseurl=http://package.perforce.com/yum/rhel/8/x86_64\n\
 enabled=1\n\
 gpgcheck=1\n'\
 >> /etc/yum.repos.d/perforce.repo
-RUN yum -q -y install helix-cli helix-p4d
+RUN retry yum -q -y install helix-cli helix-p4d
 
 RUN /opt/perforce/sbin/configure-helix-p4d.sh -n -p ${P4PORT} -u super -P Rebar123 despot
 RUN echo 'perforce ALL=(ALL) NOPASSWD:ALL' > /etc/sudoers.d/perforce

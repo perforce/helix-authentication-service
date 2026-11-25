@@ -12,14 +12,14 @@ ENV LANG=C.UTF-8
 #
 # install build prerequisites for admin interface
 #
-RUN apt-get -q update && \
-    apt-get -q -y install ca-certificates build-essential curl debhelper devscripts git gnupg
+COPY --chmod=0755 build/retry.sh /usr/local/bin/retry
+RUN retry sh -c 'apt-get -q update && \
+    apt-get -q -y install ca-certificates build-essential curl debhelper devscripts git gnupg'
 RUN mkdir -p /etc/apt/keyrings
-ADD https://deb.nodesource.com/gpgkey/nodesource-repo.gpg.key nodesource-repo.gpg.key
+RUN retry curl -fsSL -o nodesource-repo.gpg.key https://deb.nodesource.com/gpgkey/nodesource-repo.gpg.key
 RUN gpg --dearmor -o /etc/apt/keyrings/nodesource.gpg nodesource-repo.gpg.key
 RUN echo "deb [signed-by=/etc/apt/keyrings/nodesource.gpg] https://deb.nodesource.com/node_${NODE_VERSION}.x nodistro main" > /etc/apt/sources.list.d/nodesource.list
-RUN apt-get -q update
-RUN apt-get -q -y install nodejs
+RUN retry sh -c 'apt-get -q update && apt-get -q -y install nodejs'
 
 WORKDIR /build/helix-authentication-service
 

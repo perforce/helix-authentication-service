@@ -6,7 +6,8 @@ FROM amazonlinux:2023
 
 # The docker base images are generally minimal, and our install and configure
 # scripts have certain requirements, so install those now.
-RUN yum -q -y install shadow-utils sudo tar util-linux which
+COPY --chmod=0755 build/retry.sh /usr/local/bin/retry
+RUN retry yum -q -y install shadow-utils sudo tar util-linux which
 
 # install (and configure) script(s) want to run as non-root user, and npm
 # expects a home directory that the user has permissions to write to

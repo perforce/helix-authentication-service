@@ -11,8 +11,9 @@ ENV USER=root
 
 # The docker base images are generally minimal, and our package and its
 # post-install script have certain requirements, so install those now.
-RUN apt-get -q update --fix-missing && \
-    apt-get -q -y install sudo systemd systemd-sysv
+COPY --chmod=0755 build/retry.sh /usr/local/bin/retry
+RUN retry sh -c 'apt-get -q update && \
+    apt-get -q -y install sudo systemd systemd-sysv'
 
 WORKDIR /packages
 

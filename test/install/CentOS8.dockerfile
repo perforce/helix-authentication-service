@@ -8,7 +8,8 @@ FROM rockylinux:8
 
 # The docker base images are generally minimal, and our install and configure
 # scripts have certain requirements, so install those now.
-RUN yum -q -y install patch sudo which
+COPY --chmod=0755 build/retry.sh /usr/local/bin/retry
+RUN retry yum -q -y install patch sudo which
 
 # The install and configure scripts want to run as a non-root user, while
 # systemd must run as root, so create the user for the test script to utilize,
