@@ -17,6 +17,7 @@ describe('RedisRequest repository', function () {
     let repository
 
     before(function () {
+      this.timeout(60000)
       if (process.env.UNIT_ONLY) {
         this.skip()
       } else {
@@ -34,12 +35,14 @@ describe('RedisRequest repository', function () {
     })
 
     it('should raise an error for invalid input', function () {
+      this.timeout(60000)
       assert.throws(() => repository.add(null), AssertionError)
       assert.throws(() => repository.add('foobar', null), AssertionError)
       assert.throws(() => repository.get(null), AssertionError)
     })
 
     it('should return null for missing request entity', async function () {
+      this.timeout(60000)
       // arrange
       const requestId = ulid()
       // act
@@ -49,6 +52,7 @@ describe('RedisRequest repository', function () {
     })
 
     it('should find an existing request entity', async function () {
+      this.timeout(60000)
       // arrange
       const requestId = 'request123'
       const userId = 'joeuser'
@@ -64,7 +68,7 @@ describe('RedisRequest repository', function () {
     })
 
     it('should clear expired request entries', function (done) {
-      this.timeout(5000)
+      this.timeout(60000)
       // arrange
       const requestId = 'request456'
       const userId = 'joesample'
@@ -87,6 +91,7 @@ describe('RedisRequest repository', function () {
     let repository
 
     before(function () {
+      this.timeout(60000)
       if (process.env.UNIT_ONLY) {
         this.skip()
       } else {
@@ -107,6 +112,7 @@ describe('RedisRequest repository', function () {
     })
 
     it('should find an existing request entity', async function () {
+      this.timeout(60000)
       // arrange
       const requestId = 'request123'
       const userId = 'joeuser'

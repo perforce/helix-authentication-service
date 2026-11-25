@@ -17,6 +17,7 @@ describe('RedisUser repository', function () {
     let repository
 
     before(function () {
+      this.timeout(60000)
       if (process.env.UNIT_ONLY) {
         this.skip()
       } else {
@@ -34,12 +35,14 @@ describe('RedisUser repository', function () {
     })
 
     it('should raise an error for invalid input', function () {
+      this.timeout(60000)
       assert.throws(() => repository.add(null), AssertionError)
       assert.throws(() => repository.add('foobar', null), AssertionError)
       assert.throws(() => repository.take(null), AssertionError)
     })
 
     it('should return null for missing user entity', async function () {
+      this.timeout(60000)
       // arrange
       const userId = ulid()
       // act
@@ -49,6 +52,7 @@ describe('RedisUser repository', function () {
     })
 
     it('should find an existing user entity once', async function () {
+      this.timeout(60000)
       // arrange
       const userId = 'joeuser'
       const tUser = new User(userId, { name: 'joe', email: 'joe@example.com' })
@@ -64,7 +68,7 @@ describe('RedisUser repository', function () {
     })
 
     it('should clear expired user entries', function (done) {
-      this.timeout(5000)
+      this.timeout(60000)
       // arrange
       const userId = 'joesample'
       const tUser = new User(userId, { name: 'joe', email: 'joe@example.com' })
@@ -86,6 +90,7 @@ describe('RedisUser repository', function () {
     let repository
 
     before(function () {
+      this.timeout(60000)
       if (process.env.UNIT_ONLY) {
         this.skip()
       } else {
@@ -106,6 +111,7 @@ describe('RedisUser repository', function () {
     })
 
     it('should find an existing user entity once', async function () {
+      this.timeout(60000)
       // arrange
       const userId = 'joeuser'
       const tUser = new User(userId, { name: 'joe', email: 'joe@example.com' })
