@@ -8,12 +8,13 @@ FROM rockylinux:8
 
 # The docker base images are generally minimal, and our install and configure
 # scripts have certain requirements, so install those now.
-RUN yum -q -y install findutils sudo which
+COPY --chmod=0755 build/retry.sh /usr/local/bin/retry
+RUN retry yum -q -y install findutils sudo which
 
 # install the previous LTS version of Node.js
-ADD https://rpm.nodesource.com/setup_22.x setup_22.x
-RUN bash setup_22.x
-RUN yum install -y nodejs
+RUN retry curl -fsSL -o setup_22.x https://rpm.nodesource.com/setup_22.x
+RUN retry bash setup_22.x
+RUN retry yum install -y nodejs
 
 RUN test -f /usr/bin/node
 RUN node --version | grep -Eq '^v22\.'
