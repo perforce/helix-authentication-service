@@ -129,20 +129,32 @@ describe('Redis connector', function () {
     let resolveConfig
     const configPromise = new Promise((resolve) => { resolveConfig = resolve })
     const fakeRedisSentinel = () => configPromise
-    const connector = new RedisConnector({ redisSentinel: fakeRedisSentinel, settingsRepository, loadAuthorityCerts })
-    // the client must not exist yet since the sentinel config has not resolved
-    assert.isUndefined(connector.client())
-    resolveConfig({ name: 'mymaster', sentinels: [{ host: '127.0.0.1', port: 1 }] })
-    // Give the config-resolution handler a chance to run (it synchronously
-    // constructs the client before awaiting connect(), which is what this
-    // test cares about -- not waiting for a real Sentinel connection, which
-    // this fake config does not point at).
-    await new Promise((resolve) => setImmediate(resolve))
-    assert.isDefined(connector.client())
-    // stop the client's background reconnect attempts against the
-    // unreachable fake address rather than leaving them running for the
-    // remainder of the test process
-    connector.client().destroy()
+    // waiting for the failed connection to settle takes about a second
+    this.timeout(5000)
+    // The fake sentinel address is unreachable, so the connector will log
+    // connection errors; capture them to keep the test output clean.
+    const originalError = console.error
+    console.error = () => {}
+    try {
+      const connector = new RedisConnector({ redisSentinel: fakeRedisSentinel, settingsRepository, loadAuthorityCerts })
+      // the client must not exist yet since the sentinel config has not resolved
+      assert.isUndefined(connector.client())
+      resolveConfig({ name: 'mymaster', sentinels: [{ host: '127.0.0.1', port: 1 }] })
+      // Give the config-resolution handler a chance to run (it synchronously
+      // constructs the client before awaiting connect(), which is what this
+      // test cares about -- not waiting for a real Sentinel connection, which
+      // this fake config does not point at).
+      await new Promise((resolve) => setImmediate(resolve))
+      assert.isDefined(connector.client())
+      // stop the client's background reconnect attempts against the
+      // unreachable fake address rather than leaving them running for the
+      // remainder of the test process
+      connector.client().destroy()
+      // let the failed connect() settle while console.error is still captured
+      await connector.ready
+    } finally {
+      console.error = originalError
+    }
   })
 
   it('should reject ready rather than silently leave client() undefined when the sentinel config fails to resolve (HAS-706)', async function () {

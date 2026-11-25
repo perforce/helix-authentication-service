@@ -125,7 +125,18 @@ module.exports = {
     delete globalThis.has731logging
     settingsRepository.set('LOGGING', `module.exports = (() => { globalThis.has731logging = true; return { level: 'warn', transport: 'console' } })()`)
     const sut = ConstructLogger({ settingsRepository })
-    const logger = await sut()
+    // capture the expected parse failure so it does not clutter the test output
+    const originalError = console.error
+    const errors = []
+    console.error = (...args) => errors.push(args)
+    let logger
+    try {
+      logger = await sut()
+    } finally {
+      console.error = originalError
+    }
+    assert.lengthOf(errors, 1)
+    assert.equal(errors[0][0], 'error creating logger:')
     // the invalid configuration falls back to the default logger
     assert.isDefined(logger)
     assert.equal(logger.level, 'info')

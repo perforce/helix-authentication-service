@@ -13,6 +13,8 @@ import WebTokenStrategy from 'helix-auth-svc/lib/features/admin/presentation/str
 
 describe('WebTokenStrategy', function () {
   const settingsRepository = new MapSettingsRepository()
+  // the token repository requires a TTL, otherwise its expiry timer is NaN
+  settingsRepository.set('TOKEN_TTL', '10')
   const tokenRepository = new InMemoryTokenRepository({ settingsRepository })
   const deleteWebToken = DeleteWebToken({ tokenRepository })
   const registerWebToken = RegisterWebToken({ settingsRepository, tokenRepository })
