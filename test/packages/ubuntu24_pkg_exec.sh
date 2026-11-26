@@ -19,7 +19,7 @@ done
 
 echo -e '\nInstalling helix-auth-svc package...\n'
 tar zxf helix-auth-svc-ubuntu24.tgz
-apt install ./apt/ubuntu/noble/incoming/helix-auth-svc_*.deb
+retry apt-get -q -y install ./apt/ubuntu/noble/incoming/helix-auth-svc_*.deb
 
 # ensure the package is fully installed
 dpkg-query -s helix-auth-svc | grep -q 'install ok installed' || { echo 'package install failed' ; exit 1; }

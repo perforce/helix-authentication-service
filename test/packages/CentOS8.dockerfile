@@ -6,6 +6,10 @@ FROM rockylinux:8
 # $ docker rm centos_8_test
 #
 
+# Retry helper for the package install in centos8_pkg_exec.sh, which downloads
+# repository metadata and dependencies at run time.
+COPY --chmod=0755 build/retry.sh /usr/local/bin/retry
+
 WORKDIR /packages
 
 # copy the package tarball and test script

@@ -29,7 +29,7 @@ sleep 60
 
 echo -e '\nInstalling helix-auth-svc package...\n'
 tar zxf helix-auth-svc-centos8.tgz
-yum -y install ./yum/rhel/8/x86_64/helix-auth-svc-*.rpm
+retry yum -y install ./yum/rhel/8/x86_64/helix-auth-svc-*.rpm
 
 # ensure the package is fully installed
 rpm -qa helix-auth-svc | grep -q helix-auth-svc || { echo 'package install failed' ; exit 1; }
@@ -59,7 +59,7 @@ systemctl status helix-auth | grep 'Active: active' || { echo 'service not activ
 
 # finally remove the package to make sure that does not fail horribly
 echo -e '\nRemoving helix-auth-svc package...\n'
-yum -y erase helix-auth-svc
+retry yum -y erase helix-auth-svc
 test ! -f /etc/systemd/system/helix-auth.service
 cat <<EOT
 
