@@ -104,7 +104,7 @@ describe('Redis connector', function () {
       this.skip()
     } else {
       temporaryRepository.set('REDIS_URL', 'redis://redis.doc:6379')
-      const connector = new RedisConnector({ redisSentinel, settingsRepository, loadAuthorityCerts })
+      const connector = new RedisConnector({ redisSentinel, settingsRepository, loadAuthorityCerts, connectTimeout: 60000 })
       assert.isNotNull(connector.client())
       await connector.set('RCU-TEST', 'some value')
       const actual = await connector.get('RCU-TEST')
@@ -117,7 +117,7 @@ describe('Redis connector', function () {
       this.skip()
     } else {
       temporaryRepository.set('REDIS_URL', 'rediss://redis.doc:6389')
-      const connector = new RedisConnector({ redisSentinel, settingsRepository, loadAuthorityCerts })
+      const connector = new RedisConnector({ redisSentinel, settingsRepository, loadAuthorityCerts, connectTimeout: 60000 })
       assert.isNotNull(connector.client())
       await connector.set('RCU-TLS-TEST', 'some TLS value')
       const actual = await connector.get('RCU-TLS-TEST')
@@ -255,6 +255,17 @@ describe('Redis connector', function () {
       assert.equal(withFlag.sentinelClientOptions.socket.key, 'key-contents')
       assert.sameMembers(withFlag.sentinelClientOptions.socket.ca, ['ca-contents'])
       assert.isFalse(withFlag.sentinelClientOptions.socket.rejectUnauthorized)
+    })
+
+    it('should apply connectTimeout to both node and sentinel sockets', function () {
+      const options = buildSentinelOptions({
+        name: 'mymaster',
+        sentinels: [{ host: '192.168.56.31', port: 26379 }],
+        tls: { cert: 'cert-contents', key: 'key-contents', ca: ['ca-contents'], rejectUnauthorized: false }
+      }, 60000)
+      assert.equal(options.nodeClientOptions.socket.connectTimeout, 60000)
+      assert.isTrue(options.nodeClientOptions.socket.tls)
+      assert.equal(options.sentinelClientOptions.socket.connectTimeout, 60000)
     })
   })
 })

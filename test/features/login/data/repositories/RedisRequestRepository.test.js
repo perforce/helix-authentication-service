@@ -26,7 +26,7 @@ describe('RedisRequest repository', function () {
         settingsRepository.set('REDIS_URL', 'redis://redis.doc:6379')
         const redisSentinel = RedisSentinel({ settingsRepository })
         const loadAuthorityCerts = LoadAuthorityCerts({ settingsRepository })
-        const connector = new RedisConnector({ redisSentinel, settingsRepository, loadAuthorityCerts })
+        const connector = new RedisConnector({ redisSentinel, settingsRepository, loadAuthorityCerts, connectTimeout: 60000 })
         repository = new RedisRequestRepository({
           redisConnector: connector,
           settingsRepository
@@ -103,7 +103,7 @@ describe('RedisRequest repository', function () {
         settingsRepository.set('CA_CERT_FILE', './certs/ca.crt')
         const redisSentinel = RedisSentinel({ settingsRepository })
         const loadAuthorityCerts = LoadAuthorityCerts({ settingsRepository })
-        const connector = new RedisConnector({ redisSentinel, settingsRepository, loadAuthorityCerts })
+        const connector = new RedisConnector({ redisSentinel, settingsRepository, loadAuthorityCerts, connectTimeout: 60000 })
         repository = new RedisRequestRepository({
           redisConnector: connector,
           settingsRepository

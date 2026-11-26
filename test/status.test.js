@@ -301,7 +301,7 @@ describe('Service status', function () {
         settingsRepository.set('REDIS_URL', 'redis://redis.doc:6379')
         const redisSentinel = RedisSentinel({ settingsRepository })
         const loadAuthorityCerts = LoadAuthorityCerts({ settingsRepository })
-        const connector = new RedisConnector({ redisSentinel, settingsRepository, loadAuthorityCerts })
+        const connector = new RedisConnector({ redisSentinel, settingsRepository, loadAuthorityCerts, connectTimeout: 60000 })
         // act
         const result = await sut.validateRedis(connector)
         // assert
@@ -321,7 +321,7 @@ describe('Service status', function () {
         settingsRepository.set('CA_CERT_FILE', './certs/ca.crt')
         const redisSentinel = RedisSentinel({ settingsRepository })
         const loadAuthorityCerts = LoadAuthorityCerts({ settingsRepository })
-        const connector = new RedisConnector({ redisSentinel, settingsRepository, loadAuthorityCerts })
+        const connector = new RedisConnector({ redisSentinel, settingsRepository, loadAuthorityCerts, connectTimeout: 60000 })
         // act
         const result = await sut.validateRedis(connector)
         // assert
