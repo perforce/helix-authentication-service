@@ -15,8 +15,15 @@ npm unit            # Unit tests only (no Docker required)
 npm licenses        # Check dependency licenses
 
 # Run a single test file
-npx mocha --exit --delay test/features/login/domain/usecases/SomeUseCase.test.js
+npx mocha --exit test/features/login/domain/usecases/SomeUseCase.test.js
+
+# Run a single test file that calls mocha's run() itself (e.g. route tests)
+npx mocha --delay --exit test/features/admin/presentation/routes/settings.test.js
 ```
+
+Use `--delay` only for a file that calls `run()`; otherwise mocha waits forever
+for a `run()` that never comes. The npm scripts pass `--delay` because
+`test/app.test.js` and friends call `run()` for the whole suite.
 
 ## Architecture
 
