@@ -534,7 +534,7 @@ setTimeout(function () {
           .get('/settings')
           .trustLocalhost(true)
           .set('Authorization', 'Bearer notavalidtokenatall')
-          .expect(500, /invalid json web token/, done)
+          .expect(401, /Unauthorized/, done)
       })
 
       it('should reject web token signed by another party', function (done) {

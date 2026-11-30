@@ -118,7 +118,7 @@ setTimeout(function () {
           .delete('/tokens')
           .trustLocalhost(true)
           .set('Authorization', 'Bearer notavalidtokenatall')
-          .expect(500, /invalid json web token/, done)
+          .expect(401, /Unauthorized/, done)
       })
 
       it('should reject JWT header with bad JSON', function (done) {
@@ -126,7 +126,7 @@ setTimeout(function () {
           .delete('/tokens')
           .trustLocalhost(true)
           .set('Authorization', 'Bearer dGhpc2lzbm90anNvbg.eyJ1c2VyIjogImpvaG4ifQ.')
-          .expect(500, /malformed json web token/, done)
+          .expect(401, /Unauthorized/, done)
       })
 
       it('should reject web token signed by another party', function (done) {

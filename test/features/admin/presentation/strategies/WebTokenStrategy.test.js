@@ -29,12 +29,13 @@ describe('WebTokenStrategy', function () {
     assert.throws(() => WebTokenStrategy({ verifyWebToken: null }), AssertionError)
   })
 
-  it('should return error token is not a valid token', function (done) {
+  it('should return false if token is not a valid token', function (done) {
     // arrange
     // act
-    strategy._verify('notavalidtokenatall', (err) => {
+    strategy._verify('notavalidtokenatall', (err, payload) => {
       // assert
-      assert.equal(err.message, 'invalid json web token')
+      assert.isNull(err)
+      assert.isFalse(payload)
       done()
     })
   })
