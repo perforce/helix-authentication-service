@@ -71,7 +71,7 @@ setTimeout(function () {
           .get('/oauth/validate')
           .trustLocalhost(true)
           .set('Authorization', 'Bearer notavalidtokenatall')
-          .expect(500, /invalid json web token/, done)
+          .expect(401, /Unauthorized/, done)
       })
 
       it('should reject JWT with missing signature', function (done) {
@@ -90,7 +90,7 @@ setTimeout(function () {
             .get('/oauth/validate')
             .trustLocalhost(true)
             .set('Authorization', 'Bearer ' + token)
-            .expect(500, /jwt signature is required/, done)
+            .expect(401, /Unauthorized/, done)
         })
       })
 
@@ -105,7 +105,7 @@ setTimeout(function () {
             .get('/oauth/validate')
             .trustLocalhost(true)
             .set('Authorization', 'Bearer ' + token)
-            .expect(500, /invalid algorithm/, done)
+            .expect(401, /Unauthorized/, done)
         })
       })
 
@@ -114,7 +114,7 @@ setTimeout(function () {
           .get('/oauth/validate')
           .trustLocalhost(true)
           .set('Authorization', 'Bearer dGhpc2lzbm90anNvbg.eyJ1c2VyIjogImpvaG4ifQ.')
-          .expect(500, /malformed json web token/, done)
+          .expect(401, /Unauthorized/, done)
       })
 
       it('should reject web token signed by another party', function (done) {
@@ -123,7 +123,7 @@ setTimeout(function () {
           .get('/oauth/validate')
           .trustLocalhost(true)
           .set('Authorization', 'Bearer ' + token)
-          .expect(500, /Unable to find a signing key/, done)
+          .expect(401, /Unauthorized/, done)
       })
 
       it('should reject web token with incorrect tid', function (done) {
@@ -137,7 +137,7 @@ setTimeout(function () {
             .get('/oauth/validate')
             .trustLocalhost(true)
             .set('Authorization', 'Bearer ' + token)
-            .expect(500, /tid does not match tenant ID/, done)
+            .expect(401, /Unauthorized/, done)
         })
       })
     })
