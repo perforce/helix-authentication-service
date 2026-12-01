@@ -117,6 +117,27 @@ Upgrade
     /etc/systemd/system/helix-auth.service.d/override.conf. Drop-in files are
     kept across upgrades.
 
+    The LOGGING and SENTINEL_CONFIG settings, and the files they name, are
+    now read as data rather than run as JavaScript (HAS-731). Each must be a
+    single object literal, optionally assigned to module.exports, in the
+    form of the shipped examples. Comments, unquoted keys, and trailing
+    commas are allowed, but variables, functions, require() calls, and other
+    code are not. Check these files before upgrading.
+
+    The well-known default BEARER_TOKEN value ('keyboard cat') is no longer
+    accepted (HAS-711). If an installation uses SCIM user provisioning
+    without having changed the bearer token, the SCIM endpoints will return
+    404 after upgrading. Set BEARER_TOKEN or BEARER_TOKEN_FILE to a unique
+    value, and update the cloud service provider to send the new token.
+
+    New installations create a dedicated 'p4auth' user and group to own the
+    files and run the service, replacing the 'perforce' user (HAS-719).
+    Package upgrades keep the existing account: SVC_USER and SVC_GROUP are
+    left unchanged, and the installed files are owned by the owner of the
+    existing .env or config.toml file. To switch an existing installation to
+    the new account, create the 'p4auth' user and group, set SVC_USER and
+    SVC_GROUP accordingly, and change the ownership of the installation.
+
 
 Known Limitations
 
@@ -131,7 +152,18 @@ Third Party Licenses
 Changes in every release: Bugs Fixed, New Functionality
 
 ----------------------------------------------------------------------
-Bugs fixed in 2026.2 (2026.2/${ID_PATCH}) (${DATE})
+New functionality in ${ID_REL_BASE} (${ID_REL_BASE}/${ID_PATCH}) (${DATE})
+
+    HAS-726 (Change #3144433)
+        New bin/upgrade_node.js script upgrades the Node.js binary bundled in
+        the Linux packages to the latest release of the same major version.
+
+----------------------------------------------------------------------
+Bugs fixed in ${ID_REL_BASE} (${ID_REL_BASE}/${ID_PATCH}) (${DATE})
+
+    HAS-674 (Change #3039609)
+        SCIM user and group member comparisons now ignore case when the
+        P4 Server is case-insensitive.
 
     HAS-700 (Change #3037511)
         Package upgrades now back up an existing helix-auth.service file to
@@ -139,6 +171,67 @@ Bugs fixed in 2026.2 (2026.2/${ID_PATCH}) (${DATE})
         helix-auth.service.rpmsave-<timestamp> (RHEL/Rocky) before regenerating
         it. Use a systemd drop-in for local changes; see the Upgrade section for
         upgrades from releases prior to 2026.2.
+
+    HAS-702 (Change #3037582)
+        SCIM group listing returned one entry per group member rather than
+        one entry per group.
+
+    HAS-703 (Change #3045546)
+        Simultaneous logins by the same user, such as from two P4 Servers,
+        would often fail.
+
+    HAS-707 (Change #3057723)
+        OIDC login failed when the callback was handled by a different
+        instance than the login request in a load-balanced deployment.
+
+    HAS-711 (Change #3098929)
+        The default BEARER_TOKEN value is no longer accepted, and the SCIM
+        endpoints are not available unless a bearer token is configured.
+
+    HAS-727 (Change #3144333)
+        Setting TRUST_PROXY=false enabled, rather than disabled, trust proxy.
+
+    HAS-728 (Change #3144338)
+        The admin settings API no longer accepts settings that name files,
+        such as IDP_CONFIG_FILE and LOGGING_FILE.
+
+    HAS-729 (Change #3144339)
+        The admin settings API now validates setting names and values to
+        prevent injecting lines into the .env file.
+
+    HAS-731 (Change #3144340)
+        LOGGING and SENTINEL_CONFIG are now parsed as data rather than
+        evaluated as code. Configuration files must contain a plain object
+        literal, optionally assigned to module.exports.
+
+    HAS-732 (Change #3144334)
+        Reject JSON web tokens with a non-string audience claim.
+
+    HAS-733 (Change #3144335)
+        The acsUrlRe pattern in IDP_CONFIG_FILE must now match the entire
+        ACS URL rather than any part of it.
+
+    HAS-734 (Change #3144341)
+        The /saml/validate route now checks the assertion audience and
+        rejects an assertion that has already been accepted.
+
+    HAS-735 (Change #3144337)
+        The .env file is now created readable only by its owner.
+
+    HAS-736 (Change #3144336)
+        One-time values stored in Redis could be read by two concurrent
+        requests.
+
+----------------------------------------------------------------------
+Other changes in ${ID_REL_BASE} (${ID_REL_BASE}/${ID_PATCH}) (${DATE})
+
+    HAS-714 (Change #3106447)
+        Remove the default SESSION_SECRET and add the SESSION_SECRET_FILE
+        setting; see Important Notes.
+
+    HAS-719 (Change #3119304)
+        New installations create and run as a dedicated 'p4auth' user and
+        group rather than 'perforce'. Upgrades keep the existing account.
 
 ----------------------------------------------------------------------
 Bugs fixed in 2026.1 (2026.1/3003337) (2026/07/08)
