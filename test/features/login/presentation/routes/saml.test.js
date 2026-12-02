@@ -1,12 +1,15 @@
 //
 // Copyright 2026 Perforce Software
 //
+import * as zlib from 'node:zlib'
 import { assert } from 'chai'
-import { afterEach, describe, it } from 'mocha'
+import { afterEach, before, describe, it } from 'mocha'
+import request from 'supertest'
 // Load the test environment before the bulk of our code initializes, otherwise
 // it will be too late due to the `import` early-binding behavior.
 import 'helix-auth-svc/test/env.js'
 import container from 'helix-auth-svc/lib/container.js'
+import createApp from 'helix-auth-svc/lib/app.js'
 import { resolveForceAuthnOptions, samlCacheProvider } from 'helix-auth-svc/lib/features/login/presentation/routes/saml.js'
 
 const temporaryRepository = container.resolve('temporaryRepository')
@@ -111,5 +114,67 @@ describe('resolveForceAuthnOptions (HAS-709)', function () {
     const req = { query: { providerId }, session: {} }
     const options = await resolveForceAuthnOptions(req, request.id)
     assert.isFalse(options.forceAuthn)
+  })
+})
+
+describe('SAML message size and parsing limits (HAS-749)', function () {
+  // network calls on the build system can be very slow
+  this.timeout(60000)
+  let app
+  const deflated = (xml) => zlib.deflateRawSync(Buffer.from(xml)).toString('base64')
+  // a run of '<' after an unclosed root tag: compresses to a couple hundred
+  // bytes, and used to block the service for seconds while logging gigabytes
+  const attack = deflated('<samlp:AuthnRequest xmlns:samlp="urn:oasis:names:tc:SAML:2.0:protocol" ID="x" ' + '<'.repeat(60000))
+
+  before(async function () {
+    app = await createApp()
+  })
+
+  it('should reject a malformed SAMLRequest at /saml/login quickly', async function () {
+    const start = Date.now()
+    const res = await request(app).get('/saml/login').query({ SAMLRequest: attack })
+    assert.equal(res.status, 400)
+    assert.include(res.text, 'SAML AuthnRequest rejected')
+    assert.isBelow(Date.now() - start, 1000)
+  })
+
+  it('should reject /saml/login without a SAMLRequest instead of hanging', async function () {
+    const res = await request(app).get('/saml/login')
+    assert.equal(res.status, 400)
+    assert.include(res.text, 'missing')
+  })
+
+  it('should still accept a valid AuthnRequest at /saml/login', async function () {
+    const xml = [
+      '<samlp:AuthnRequest xmlns:samlp="urn:oasis:names:tc:SAML:2.0:protocol"',
+      ' xmlns:saml="urn:oasis:names:tc:SAML:2.0:assertion" ID="_has749valid" Version="2.0"',
+      ' AssertionConsumerServiceURL="https://swarm.example.com/api/v10/session">',
+      '<saml:Issuer>urn:swarm-example:sp</saml:Issuer>',
+      '</samlp:AuthnRequest>'
+    ].join('')
+    const res = await request(app).get('/saml/login').query({ SAMLRequest: deflated(xml) })
+    // goes on to the normal login path, as before
+    assert.equal(res.status, 302)
+  })
+
+  it('should reject a malformed SAMLRequest at GET /saml/slo quickly', async function () {
+    const start = Date.now()
+    const res = await request(app).get('/saml/slo').query({ SAMLRequest: attack })
+    assert.equal(res.status, 400)
+    assert.include(res.text, 'SAML SAMLRequest rejected')
+    assert.isBelow(Date.now() - start, 1000)
+  })
+
+  it('should reject an oversized SAMLResponse at GET /saml/slo', async function () {
+    const res = await request(app).get('/saml/slo').query({ SAMLResponse: deflated('<a>' + 'x'.repeat(70000) + '</a>') })
+    assert.equal(res.status, 400)
+    assert.include(res.text, 'too large')
+  })
+
+  it('should reject a malformed SAMLResponse at POST /saml/slo', async function () {
+    const res = await request(app).post('/saml/slo').type('form')
+      .send({ SAMLResponse: Buffer.from('<samlp:LogoutResponse ' + '<'.repeat(1000)).toString('base64') })
+    assert.equal(res.status, 400)
+    assert.include(res.text, 'SAML SAMLResponse rejected')
   })
 })
