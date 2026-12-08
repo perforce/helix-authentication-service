@@ -178,3 +178,55 @@ describe('SAML message size and parsing limits (HAS-749)', function () {
     assert.include(res.text, 'SAML SAMLResponse rejected')
   })
 })
+
+describe('SAML RelayState carries the request id (HAS-703)', function () {
+  // network calls on the build system can be very slow
+  this.timeout(60000)
+  let app
+
+  before(async function () {
+    app = await createApp()
+  })
+
+  afterEach(function () {
+    temporaryRepository.clear()
+  })
+
+  // Starts the SAML login for a new request and returns the RelayState of the
+  // outbound AuthnRequest redirect, which the IdP echoes back on /saml/sso.
+  async function relayStateFor(agent, userId) {
+    const loginRequest = startRequest(userId, false)
+    const res = await agent.get(`/saml/login/${loginRequest.id}`).query({ providerId: 'saml-0' })
+    assert.equal(res.status, 302)
+    const location = new URL(res.headers.location)
+    assert.equal(location.origin + location.pathname, 'https://saml.example.com/saml/sso')
+    assert.isNotNull(location.searchParams.get('SAMLRequest'))
+    return { id: loginRequest.id, relayState: location.searchParams.get('RelayState') }
+  }
+
+  it('should send the request id as the RelayState of the AuthnRequest', async function () {
+    temporaryRepository.set('AUTH_PROVIDERS', [{
+      protocol: 'saml',
+      signonUrl: 'https://saml.example.com/saml/sso',
+      idpCertFile: 'certs/server.crt'
+    }])
+    const { id, relayState } = await relayStateFor(request.agent(app), 'testuser')
+    assert.equal(relayState, id)
+  })
+
+  it('should give concurrent logins in one browser session their own RelayState', async function () {
+    temporaryRepository.set('AUTH_PROVIDERS', [{
+      protocol: 'saml',
+      signonUrl: 'https://saml.example.com/saml/sso',
+      idpCertFile: 'certs/server.crt'
+    }])
+    // one agent keeps one session cookie, like two tabs in the same browser,
+    // so the second login overwrites the session's requestId
+    const agent = request.agent(app)
+    const first = await relayStateFor(agent, 'testuser')
+    const second = await relayStateFor(agent, 'testuser')
+    assert.notEqual(first.id, second.id)
+    assert.equal(first.relayState, first.id)
+    assert.equal(second.relayState, second.id)
+  })
+})
