@@ -230,3 +230,60 @@ describe('SAML RelayState carries the request id (HAS-703)', function () {
     assert.equal(second.relayState, second.id)
   })
 })
+
+describe('SAML response rejection at /saml/sso (HAS-751)', function () {
+  // network calls on the build system can be very slow
+  this.timeout(60000)
+  let app
+  // an unsigned response to an AuthnRequest this service never issued, as
+  // with a replayed response or an IdP-initiated launch that carries its own
+  // InResponseTo
+  const response = Buffer.from([
+    '<samlp:Response xmlns:samlp="urn:oasis:names:tc:SAML:2.0:protocol"',
+    ' xmlns:saml="urn:oasis:names:tc:SAML:2.0:assertion" ID="_has751" Version="2.0"',
+    ' IssueInstant="2026-12-07T00:00:00Z" InResponseTo="_nevershown">',
+    '<saml:Issuer>https://saml.example.com</saml:Issuer>',
+    '<samlp:Status><samlp:StatusCode Value="urn:oasis:names:tc:SAML:2.0:status:Success"/></samlp:Status>',
+    '</samlp:Response>'
+  ].join('')).toString('base64')
+
+  before(async function () {
+    app = await createApp()
+  })
+
+  afterEach(function () {
+    temporaryRepository.clear()
+  })
+
+  it('should send a rejected response to the login failed page', async function () {
+    temporaryRepository.set('AUTH_PROVIDERS', [{
+      protocol: 'saml',
+      signonUrl: 'https://saml.example.com/saml/sso',
+      idpCertFile: 'certs/server.crt'
+    }])
+    const res = await request(app).post('/saml/sso').type('form')
+      .send({ SAMLResponse: response, RelayState: 'has751' })
+    assert.equal(res.status, 302)
+    assert.equal(res.headers.location, '/saml/login_failed?rid=has751')
+  })
+
+  it('should still report a fault on our side as a server error', async function () {
+    temporaryRepository.set('AUTH_PROVIDERS', [{
+      protocol: 'saml',
+      signonUrl: 'https://saml.example.com/saml/sso',
+      idpCertFile: 'certs/server.crt'
+    }])
+    // the InResponseTo lookup fails, as when Redis is unreachable, which is
+    // not the fault of the IdP response
+    const redisConnector = await container.resolve('redisConnector')
+    const get = redisConnector.get
+    redisConnector.get = async () => { throw new Error('connection refused') }
+    try {
+      const res = await request(app).post('/saml/sso').type('form')
+        .send({ SAMLResponse: response, RelayState: 'has751' })
+      assert.equal(res.status, 500)
+    } finally {
+      redisConnector.get = get
+    }
+  })
+})
