@@ -222,6 +222,9 @@ Bugs fixed in ${ID_REL_BASE} (${ID_REL_BASE}/${ID_PATCH}) (${DATE})
         One-time values stored in Redis could be read by two concurrent
         requests.
 
+    HAS-749 (Change #3164746)
+        An unauthenticated SAMLRequest could block the event loop.
+
 ----------------------------------------------------------------------
 Other changes in ${ID_REL_BASE} (${ID_REL_BASE}/${ID_PATCH}) (${DATE})
 
