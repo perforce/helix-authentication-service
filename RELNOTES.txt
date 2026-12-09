@@ -265,6 +265,24 @@ Other changes in 2026.1 (2026.1/3003337) (2026/07/08)
         you must set STATUS_ENABLED to true in the configuration.
 
 ----------------------------------------------------------------------
+Other changes in 2025.2.1 (2025.2/3158210) (2026/11/25)
+
+    HAS-669 (Change #3152809)
+        Configure script generates a random value for SESSION_SECRET.
+
+    HAS-670 (Change #3152810)
+        Configure script generates a random value for BEARER_TOKEN.
+
+    HAS-711 (Change #3152812)
+        Stop trusting default BEARER_TOKEN, fail closed on SCIM. If using
+        SCIM, change the BEARER_TOKEN from the default value.
+
+    HAS-714 (Change #3152817)
+        Remove default SESSION_SECRET, add SESSION_SECRET_FILE setting. If
+        REDIS_URL or SENTINEL_CONFIG is set, the service now refuses to start
+        without a new SESSION_SECRET or the new SESSION_SECRET_FILE.
+
+----------------------------------------------------------------------
 New functionality in 2025.2 (2025.2/2867560) (2025/12/10)
 
     HAS-195 (Change #2806856)
