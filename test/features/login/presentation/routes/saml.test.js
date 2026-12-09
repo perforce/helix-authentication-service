@@ -267,6 +267,67 @@ describe('SAML response rejection at /saml/sso (HAS-751)', function () {
     assert.equal(res.headers.location, '/saml/login_failed?rid=has751')
   })
 
+  it('should leave rid off for an IdP-initiated response (HAS-752)', async function () {
+    temporaryRepository.set('AUTH_PROVIDERS', [{
+      protocol: 'saml',
+      signonUrl: 'https://saml.example.com/saml/sso',
+      idpCertFile: 'certs/server.crt'
+    }])
+    // no RelayState and no session, as with a launch from the IdP portal
+    const res = await request(app).post('/saml/sso').type('form')
+      .send({ SAMLResponse: response })
+    assert.equal(res.status, 302)
+    assert.equal(res.headers.location, '/saml/login_failed')
+  })
+
+  it('should reject a logout message that fails validation with a 400 (HAS-752)', async function () {
+    temporaryRepository.set('AUTH_PROVIDERS', [{
+      protocol: 'saml',
+      signonUrl: 'https://saml.example.com/saml/sso',
+      idpCertFile: 'certs/server.crt'
+    }])
+    // well formed, so it gets past checkSamlMessage, but unsigned
+    const logoutRequest = Buffer.from([
+      '<samlp:LogoutRequest xmlns:samlp="urn:oasis:names:tc:SAML:2.0:protocol"',
+      ' xmlns:saml="urn:oasis:names:tc:SAML:2.0:assertion" ID="_has752" Version="2.0"',
+      ' IssueInstant="2026-12-08T00:00:00Z">',
+      '<saml:Issuer>https://saml.example.com</saml:Issuer>',
+      '<saml:NameID>jackson</saml:NameID>',
+      '</samlp:LogoutRequest>'
+    ].join('')).toString('base64')
+    const res = await request(app).post('/saml/slo').type('form')
+      .send({ SAMLRequest: logoutRequest })
+    assert.equal(res.status, 400)
+    assert.include(res.text, 'SAML logout message rejected')
+  })
+
+  it('should still report a fault on our side at /saml/slo as a server error (HAS-752)', async function () {
+    temporaryRepository.set('AUTH_PROVIDERS', [{
+      protocol: 'saml',
+      signonUrl: 'https://saml.example.com/saml/sso',
+      idpCertFile: 'certs/server.crt'
+    }])
+    const logoutResponse = Buffer.from([
+      '<samlp:LogoutResponse xmlns:samlp="urn:oasis:names:tc:SAML:2.0:protocol"',
+      ' xmlns:saml="urn:oasis:names:tc:SAML:2.0:assertion" ID="_has752r" Version="2.0"',
+      ' IssueInstant="2026-12-08T00:00:00Z" InResponseTo="_nevershown">',
+      '<saml:Issuer>https://saml.example.com</saml:Issuer>',
+      '<samlp:Status><samlp:StatusCode Value="urn:oasis:names:tc:SAML:2.0:status:Success"/></samlp:Status>',
+      '</samlp:LogoutResponse>'
+    ].join('')).toString('base64')
+    // the InResponseTo lookup fails, as when Redis is unreachable
+    const redisConnector = await container.resolve('redisConnector')
+    const get = redisConnector.get
+    redisConnector.get = async () => { throw new Error('connection refused') }
+    try {
+      const res = await request(app).post('/saml/slo').type('form')
+        .send({ SAMLResponse: logoutResponse })
+      assert.equal(res.status, 500)
+    } finally {
+      redisConnector.get = get
+    }
+  })
+
   it('should still report a fault on our side as a server error', async function () {
     temporaryRepository.set('AUTH_PROVIDERS', [{
       protocol: 'saml',
