@@ -541,6 +541,9 @@ async function sourceP4settings() {
 // presented to the user. Everything is read from the file so that it will be
 // written back out in its entirety, without losing any existing values.
 async function readSettings() {
+  // settings given on the command line take precedence over both the
+  // configuration file and the secret files (HAS-755)
+  const fromArguments = new Set(ALL_SETTINGS.keys())
   let settings
   if (await fileAccessible('config.toml')) {
     const repository = new TomlSource({ tomlFile: 'config.toml' })
@@ -567,6 +570,10 @@ async function readSettings() {
       }
     }
     const readFileToSetting = async (fileSetting, settingName) => {
+      if (fromArguments.has(settingName)) {
+        // keep the new value; modifyConfig writes it to the file
+        return
+      }
       const filename = ALL_SETTINGS.get(fileSetting)
       if (filename && await fileAccessible(filename)) {
         const value = await fs.readFile(filename, { encoding: 'utf8' })

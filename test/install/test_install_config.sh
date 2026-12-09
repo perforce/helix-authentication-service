@@ -84,6 +84,16 @@ test "$(sudo stat -c '%a' helix-auth-svc/.env)" = '600' || { echo '.env is not m
 test -f helix-auth-svc/bearer-token.txt || { echo 'missing bearer token file' ; exit 1; }
 sudo -u p4auth grep -q 'keyboard cat' helix-auth-svc/bearer-token.txt && { echo 'bearer token is default' ; exit 1; }
 
+# run the configure script again with a new OIDC client secret, which must
+# replace the one already in the secret file (HAS-755)
+sudo -u p4auth ./helix-auth-svc/bin/configure-auth-service.sh -n \
+    --base-url https://localhost:3000 \
+    --oidc-issuer-uri https://oidc.issuer \
+    --oidc-client-id client_id \
+    --oidc-client-secret rotated_client_secret
+
+sudo -u p4auth grep -qx 'rotated_client_secret' helix-auth-svc/client-secret.txt || { echo 'client secret not replaced' ; exit 1; }
+
 # run the configure script and set up SAML
 sudo -u p4auth ./helix-auth-svc/bin/configure-auth-service.sh -n \
     --base-url https://localhost:3000 \
