@@ -71,6 +71,15 @@ sudo grep -q 'BEARER_TOKEN' helix-auth-svc/.env || { echo '.env missing BEARER_T
 sudo grep -q 'P4PORT' helix-auth-svc/.env || { echo '.env missing P4PORT' ; exit 1; }
 sudo grep -q 'P4PASSWD' helix-auth-svc/.env || { echo '.env missing P4PASSWD' ; exit 1; }
 
+# run the configure script again with a new bearer token, which must replace
+# the one already in the secret file (HAS-755)
+sudo -u p4auth ./helix-auth-svc/bin/configure-auth-service.sh -n \
+    --base-url https://localhost:3000 \
+    --bearer-token 'rotated-bearer-token' \
+    --p4port 0.0.0.0:1666 --super super --superpassword Rebar123
+
+sudo -u p4auth grep -qx 'rotated-bearer-token' helix-auth-svc/bearer-token.txt || { echo 'bearer token not replaced' ; exit 1; }
+
 cat <<EOT
 
 ==============================================================================
