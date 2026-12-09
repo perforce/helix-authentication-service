@@ -352,6 +352,15 @@ function create_env_if_missing() {
     fi
 }
 
+# Restrict the private keys in certs/, both the bundled development keys and
+# any replacement an administrator copies there, to their owner (HAS-750).
+function restrict_private_keys() {
+    if [ -d "${INSTALLPREFIX}/certs" ]; then
+        sudo find "${INSTALLPREFIX}/certs" -maxdepth 1 -type f \
+            \( -name '*.key' -o -name '*.p12' -o -name '*.pfx' \) -exec chmod 600 {} +
+    fi
+}
+
 # Create the systemd service unit, enable, and start.
 function install_service_unit() {
     sudo tee /etc/systemd/system/helix-auth.service >/dev/null <<__SERVICE_UNIT__
@@ -445,6 +454,7 @@ function main() {
         create_user_group
     fi
     create_env_if_missing
+    restrict_private_keys
     if $INSTALL_SERVICE; then
         install_service_unit
     fi

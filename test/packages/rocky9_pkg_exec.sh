@@ -42,6 +42,11 @@ grep -q '^SVC_GROUP=p4auth$' /opt/perforce/helix-auth-svc/.env || { echo '.env m
 test "$(stat -c '%U:%G' /opt/perforce/helix-auth-svc/.env)" = 'p4auth:p4auth' || { echo '.env not owned by p4auth' ; exit 1; }
 test "$(stat -c '%a' /opt/perforce/helix-auth-svc/.env)" = '600' || { echo '.env is not mode 600' ; exit 1; }
 
+# ensure the private keys in certs/ are readable only by the service account (HAS-750)
+for KEYFILE in /opt/perforce/helix-auth-svc/certs/*.key /opt/perforce/helix-auth-svc/certs/*.p12; do
+    test "$(stat -c '%U:%a' "$KEYFILE")" = 'p4auth:600' || { echo "$KEYFILE is not mode 600 owned by p4auth" ; exit 1; }
+done
+
 # ensure the package.json has the expected version string
 grep -qE 'P4AS/noarch/20..\..+?/.+' /opt/perforce/helix-auth-svc/package.json || { echo 'package.json missing version' ; exit 1; }
 

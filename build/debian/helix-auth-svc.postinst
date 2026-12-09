@@ -69,6 +69,11 @@ case "$1" in
         fi
         # ensure the service account can write to the installation path
         chown -R "$SVC_OWNER" "$INSTALLPREFIX"
+        # restrict the private keys in certs/ to the service account (HAS-750)
+        if [ -d "${INSTALLPREFIX}/certs" ]; then
+            find "${INSTALLPREFIX}/certs" -maxdepth 1 -type f \
+                \( -name '*.key' -o -name '*.p12' -o -name '*.pfx' \) -exec chmod 600 {} +
+        fi
 
         # If this fails, it means either systemd is not installed or it does not
         # have privileged access (to the container), in which case we will skip

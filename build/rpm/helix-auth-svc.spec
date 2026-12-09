@@ -133,6 +133,11 @@ fi
 
 # ensure the service account can write to the installation path
 chown -R "$SVC_OWNER" "%{installprefix}"
+# restrict the private keys in certs/ to the service account (HAS-750)
+if [ -d "%{installprefix}/certs" ]; then
+    find "%{installprefix}/certs" -maxdepth 1 -type f \
+        \( -name '*.key' -o -name '*.p12' -o -name '*.pfx' \) -exec chmod 600 {} +
+fi
 
 # If this fails, it means either systemd is not installed or it does not have
 # privileged access (to the container), in which case we will skip setting up
