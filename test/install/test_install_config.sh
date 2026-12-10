@@ -41,6 +41,21 @@ test "$(sudo stat -c '%a' helix-auth-svc/.env)" = '600' || { echo '.env is not m
 sudo grep -q "^SESSION_SECRET=" helix-auth-svc/.env || { echo '.env missing SESSION_SECRET after install' ; exit 1; }
 sudo grep -q "SESSION_SECRET='keyboard cat'" helix-auth-svc/.env && { echo '.env has default SESSION_SECRET after install' ; exit 1; }
 
+# ensure the install script generated a certificate unique to this
+# installation, signed by the bundled CA, rather than use the sample (HAS-754)
+sudo grep -qx "CERT_FILE='certs/local.crt'" helix-auth-svc/.env || { echo '.env CERT_FILE is not certs/local.crt' ; exit 1; }
+sudo grep -qx "KEY_FILE='certs/local.key'" helix-auth-svc/.env || { echo '.env KEY_FILE is not certs/local.key' ; exit 1; }
+test "$(sudo stat -c '%U:%a' helix-auth-svc/certs/local.key)" = 'p4auth:600' || { echo 'certs/local.key is not mode 600 owned by p4auth' ; exit 1; }
+sudo node -e "
+const crypto = require('node:crypto')
+const fs = require('node:fs')
+const load = (name) => new crypto.X509Certificate(fs.readFileSync('helix-auth-svc/certs/' + name))
+const local = load('local.crt')
+if (local.publicKey.equals(load('server.crt').publicKey)) { throw new Error('local.crt uses the sample key') }
+if (!local.checkIssued(load('ca.crt'))) { throw new Error('local.crt is not issued by ca.crt') }
+if (!local.checkPrivateKey(crypto.createPrivateKey(fs.readFileSync('helix-auth-svc/certs/local.key')))) { throw new Error('local.key does not match local.crt') }
+" || { echo 'certs/local.crt is not a valid per-install certificate' ; exit 1; }
+
 # ensure the systemd service is running
 sudo systemctl status helix-auth | grep -q 'Active: active' || { echo 'service not active' ; exit 1; }
 

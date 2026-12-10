@@ -8,6 +8,7 @@
 import assert from 'node:assert'
 import { spawn } from 'node:child_process'
 import fs from 'node:fs/promises'
+import os from 'node:os'
 import path from 'node:path'
 import { parseArgs } from 'node:util'
 import {
@@ -17,7 +18,11 @@ import {
   InjectionMode,
   Lifetime
 } from 'awilix'
-import forge from 'node-forge'
+import {
+  generateAuthority,
+  generateCertificate,
+  writeKeyPair
+} from 'helix-auth-svc/lib/common/certificates.js'
 import { DefaultsEnvRepository } from 'helix-auth-svc/lib/common/data/repositories/DefaultsEnvRepository.js'
 import { BasicConfigRepository } from 'helix-auth-svc/lib/common/data/repositories/BasicConfigRepository.js'
 import { EnvSettingsRepository } from 'helix-auth-svc/lib/common/data/repositories/EnvSettingsRepository.js'
@@ -107,12 +112,13 @@ function usage() {
   console.info(`
 Usage:
 
-    certgen.sh [-n] [-m] ...
+    certgen.js [-m] ...
 
 Description:
 
     Script for easily generating TLS certificates for the service and its
-    client applications.
+    client applications. The certificates are valid for 5 years. Server and
+    SAML certificates are issued for the host name of this machine.
 
     -h / --help
         Display this help message.
@@ -139,7 +145,8 @@ Description:
 
     --client <filepath>
         Create a new client certificate, signed by the certificate specified by
-        either the CA_CERT_FILE setting or the --capath option.
+        either the CA_CERT_FILE setting or the --capath option. Its SHA-256
+        fingerprint is printed, for use with the CLIENT_CERT_FP setting.
  
     --saml
         Create a new certificate for use with SAML identity providers and
@@ -158,8 +165,9 @@ Description:
         If the --capath, --server-path, or --saml-path options were given, then
         the --update option will modify the service configuration to match those
         paths. The value for --capath will be saved as CA_CERT_FILE, the value
-        for --server-path will be saved as CERT_FILE, and the value for
-        --saml-path will be saved as SAML_CERT_FILE.
+        for --server-path will be saved as CERT_FILE (and its key as KEY_FILE),
+        and the value for --saml-path will be saved as SAML_CERT_FILE (and its
+        key as SAML_KEY_FILE).
  
     --restart
         Restart the service after generating the certificates and optionally
@@ -333,72 +341,19 @@ function cleanInputs() {
   return 0
 }
 
-// Generate the self-signed certificate authority key pair.
-async function generateAuthorityCertificate(certfile, keyfile) {
-  var keys = forge.pki.rsa.generateKeyPair(4096)
-  var cert = forge.pki.createCertificate()
-  cert.publicKey = keys.publicKey
-  cert.serialNumber = '00' + forge.util.bytesToHex(forge.random.getBytesSync(8))
-  cert.validity.notBefore = new Date()
-  cert.validity.notAfter = new Date()
-  cert.validity.notAfter.setFullYear(cert.validity.notBefore.getFullYear() + 1)
-  var attrs = [{
-    name: 'commonName',
-    value: 'FakeAuthority'
-  }]
-  cert.setSubject(attrs)
-  cert.setIssuer(attrs)
-
-  // self-sign certificate
-  cert.sign(keys.privateKey, forge.md.sha256.create())
-
-  // PEM-format keys and cert
-  var rsaPrivateKey = forge.pki.privateKeyToAsn1(keys.privateKey)
-  var privateKeyInfo = forge.pki.wrapRsaPrivateKey(rsaPrivateKey)
-  var pem = {
-    privateKey: forge.pki.privateKeyInfoToPem(privateKeyInfo),
-    publicKey: forge.pki.publicKeyToPem(keys.publicKey),
-    certificate: forge.pki.certificateToPem(cert)
-  }
-  fs.writeFile(keyfile, pem.privateKey)
-  fs.writeFile(certfile, pem.certificate)
+// Names for server and SAML certificates: the host name, which is also what a
+// client verifying the host would compare against, and localhost.
+function serverNames() {
+  const hostname = os.hostname()
+  return { commonName: hostname, dnsNames: [...new Set([hostname, 'localhost'])] }
 }
 
-async function generateCertificate(capriv, commonName, certfile, keyfile) {
-  const caprivPem = await fs.readFile(capriv, { encoding: 'utf8' })
-  const caPrivateKey = forge.pki.privateKeyFromPem(caprivPem)
-
-  var keys = forge.pki.rsa.generateKeyPair(4096)
-  var cert = forge.pki.createCertificate()
-  cert.publicKey = keys.publicKey
-  cert.serialNumber = '00' + forge.util.bytesToHex(forge.random.getBytesSync(8))
-  cert.validity.notBefore = new Date()
-  cert.validity.notAfter = new Date()
-  cert.validity.notAfter.setFullYear(cert.validity.notBefore.getFullYear() + 1)
-  cert.setSubject([{
-    name: 'commonName',
-    value: commonName
-  }])
-  // TODO: ideally would get the issuer from the authority cert
-  cert.setIssuer([{
-    name: 'commonName',
-    value: 'FakeAuthority'
-  }])
-
-  // sign using authority certificate
-  cert.sign(caPrivateKey, forge.md.sha256.create())
-
-  // PEM-format keys and cert
-  var rsaPrivateKey = forge.pki.privateKeyToAsn1(keys.privateKey)
-  var privateKeyInfo = forge.pki.wrapRsaPrivateKey(rsaPrivateKey)
-  var pem = {
-    privateKey: forge.pki.privateKeyInfoToPem(privateKeyInfo),
-    publicKey: forge.pki.publicKeyToPem(keys.publicKey),
-    certificate: forge.pki.certificateToPem(cert)
+// Read the certificate authority and its private key, for signing.
+async function readAuthority(capath) {
+  return {
+    authorityCert: await fs.readFile(capath, { encoding: 'utf8' }),
+    authorityKey: await fs.readFile(makeKeyFilename(capath), { encoding: 'utf8' })
   }
-  fs.writeFile(keyfile, pem.privateKey)
-  fs.writeFile(certfile, pem.certificate)
-  return forge.pki.getPublicKeyFingerprint(keys.privateKey, { encoding: 'hex', delimiter: ':' })
 }
 
 function makeKeyFilename(certFilename) {
@@ -415,34 +370,36 @@ async function generateCerts() {
   if (ALL_OPTIONS.has('ca')) {
     const capath = merged.get('CA_CERT_FILE')
     const keyFilename = makeKeyFilename(capath)
-    await generateAuthorityCertificate(capath, keyFilename)
+    await writeKeyPair(generateAuthority(), capath, keyFilename)
     console.info(`\nGenerated new CA certificate: ${capath}, ${keyFilename}`)
   }
   if (ALL_OPTIONS.has('server')) {
     const serverCert = merged.get('CERT_FILE')
     const serverKey = makeKeyFilename(serverCert)
     temporary.set('KEY_FILE', serverKey)
-    const capath = merged.get('CA_CERT_FILE')
-    const capriv = makeKeyFilename(capath)
-    await generateCertificate(capriv, 'authen.doc', serverCert, serverKey)
+    const authority = await readAuthority(merged.get('CA_CERT_FILE'))
+    const pem = generateCertificate({ ...authority, ...serverNames() })
+    await writeKeyPair(pem, serverCert, serverKey)
     console.info(`\nGenerated new server certificate: ${serverCert}, ${serverKey}`)
   }
   if (ALL_OPTIONS.has('client')) {
     const clientCert = ALL_OPTIONS.get('client')
     const clientKey = makeKeyFilename(clientCert)
-    const capath = merged.get('CA_CERT_FILE')
-    const capriv = makeKeyFilename(capath)
-    const fp = await generateCertificate(capriv, 'authen.doc', clientCert, clientKey)
+    const authority = await readAuthority(merged.get('CA_CERT_FILE'))
+    const pem = generateCertificate({ ...authority, commonName: 'authen.doc' })
+    await writeKeyPair(pem, clientCert, clientKey)
     console.info(`\nGenerated new client certificate: ${clientCert}, ${clientKey}`)
-    console.info(`SHA-1 fingerprint: ${fp}`)
+    console.info(`SHA-256 fingerprint (for CLIENT_CERT_FP): ${pem.fingerprint}`)
   }
   if (ALL_OPTIONS.has('saml')) {
     const samlCert = ALL_OPTIONS.get('saml')
     const samlKey = makeKeyFilename(samlCert)
-    const capath = merged.get('CA_CERT_FILE')
-    const capriv = makeKeyFilename(capath)
+    // without this, --update would pair the new certificate with the old key
+    temporary.set('SAML_KEY_FILE', samlKey)
+    const authority = await readAuthority(merged.get('CA_CERT_FILE'))
     // the SAML-specific cert is like the server cert, but dedicated to SAML
-    await generateCertificate(capriv, 'authen.doc', samlCert, samlKey)
+    const pem = generateCertificate({ ...authority, ...serverNames() })
+    await writeKeyPair(pem, samlCert, samlKey)
     console.info(`\nGenerated new SAML certificate: ${samlCert}, ${samlKey}`)
   }
 }
@@ -574,12 +531,18 @@ async function main() {
     } else if (ALL_OPTIONS.size === 0) {
       usage()
     } else {
-      await generateCerts()
-      if (ALL_OPTIONS.get('update')) {
-        await modifyConfig()
-      }
-      if (ALL_OPTIONS.get('restart')) {
-        await restartService()
+      try {
+        await generateCerts()
+        if (ALL_OPTIONS.get('update')) {
+          await modifyConfig()
+        }
+        if (ALL_OPTIONS.get('restart')) {
+          await restartService()
+        }
+      } catch (err) {
+        // exit non-zero so that callers such as the installers can tell
+        error(`Failed to generate certificates: ${err.message || err}`)
+        process.exitCode = 1
       }
     }
   }

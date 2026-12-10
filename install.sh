@@ -349,6 +349,25 @@ function create_env_if_missing() {
         # generate a unique session secret
         SESSION_SECRET=$(head -c 24 /dev/urandom | base64)
         echo "SESSION_SECRET='${SESSION_SECRET}'" | sudo tee -a .env >/dev/null
+        generate_server_cert
+    fi
+}
+
+# Generate a certificate and key unique to this installation, rather than use
+# the sample pair shipped in certs/, whose private key is public (HAS-754). It
+# is signed by the CA in CA_CERT_FILE, as the extension expects by default.
+# Only done for a new .env, so an existing installation keeps its certificate.
+# The .env is edited here rather than by certgen.js --update, which would
+# rewrite every line in its own format.
+function generate_server_cert() {
+    if sudo node bin/certgen.js --allow-root -m --server-path certs/local.crt >/dev/null; then
+        sudo chown --reference=example.env certs/local.crt certs/local.key
+        sudo sed -i -e '/^CERT_FILE=/d' -e '/^KEY_FILE=/d' .env
+        printf "CERT_FILE='certs/local.crt'\nKEY_FILE='certs/local.key'\n" | sudo tee -a .env >/dev/null
+    else
+        sudo rm -f certs/local.crt certs/local.key
+        error 'Could not generate a certificate for this installation; the sample certificate in certs/ is in use.'
+        error 'Replace it with your own certificate, for example with bin/certgen.js --server-path.'
     fi
 }
 
