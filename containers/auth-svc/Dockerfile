@@ -16,6 +16,10 @@ COPY routes routes
 # vvvvv DO NOT REMOVE, USED BY AUTOMATED TESTS vvvv
 COPY containers/auth-svc/saml_idp.conf.cjs routes
 # ^^^^^ DO NOT REMOVE, USED BY AUTOMATED TESTS ^^^^
+# The service refuses to act as a SAML IdP with the sample keys in certs/, so
+# the containers use a test-only key pair, whose certificate the Shibboleth
+# container trusts in has-metadata.xml (HAS-754).
+COPY containers/auth-svc/test-idp.crt containers/auth-svc/test-idp.key certs/
 COPY views views
 # Use npm ci for a predictable install. Only install the production dependencies
 # to save space. Avoid the optional dependencies, especially unix-dgram which

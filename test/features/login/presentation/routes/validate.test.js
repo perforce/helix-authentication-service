@@ -1,8 +1,9 @@
 //
 // Copyright 2023 Perforce Software
 //
+import * as fs from 'node:fs'
 import { assert } from 'chai'
-import { describe, it, run } from 'mocha'
+import { after, before, describe, it, run } from 'mocha'
 import request from 'supertest'
 // Load the test environment before the bulk of our code initializes, otherwise
 // it will be too late due to the `import` early-binding behavior.
@@ -34,6 +35,17 @@ const agent = request.agent(server)
 //
 setTimeout(function () {
   describe('Swarm requests', function () {
+    const temporaryRepository = container.resolve('temporaryRepository')
+
+    before(function () {
+      // the IdP configuration shipped with the service is empty (HAS-754)
+      temporaryRepository.set('IDP_CONFIG', fs.readFileSync('test/fixtures/saml_idp.conf.cjs', 'utf8'))
+    })
+
+    after(function () {
+      temporaryRepository.delete('IDP_CONFIG')
+    })
+
     it('should report parsing errors', function (done) {
       const swarmConfig = `<?php
 return array(
