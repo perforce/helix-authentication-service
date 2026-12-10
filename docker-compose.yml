@@ -35,6 +35,9 @@ services:
       SAML_IDP_METADATA_URL: "https://shibboleth.doc:4443/idp/shibboleth"
       SAML_NAMEID_FORMAT: "urn:oasis:names:tc:SAML:1.1:nameid-format:emailAddress"
       SAML_SP_ENTITY_ID: "urn:example:sp"
+      # test-only key pair, as the IdP refuses the sample keys (HAS-754)
+      SAML_CERT_FILE: 'certs/test-idp.crt'
+      SAML_KEY_FILE: 'certs/test-idp.key'
       OAUTH_JWKS_URI: 'http://jwt.doc:3000/.well-known/jwks.json'
       OAUTH_AUDIENCE: 'api://25b17cdb-4c8d-434c-9a21-86d67ac501d1'
       OAUTH_ISSUER: 'http://jwt.doc:3000/'
@@ -74,6 +77,9 @@ services:
       SAML_IDP_METADATA_URL: "https://shibboleth.doc:4443/idp/shibboleth"
       SAML_NAMEID_FORMAT: "urn:oasis:names:tc:SAML:1.1:nameid-format:emailAddress"
       SAML_SP_ENTITY_ID: "urn:example:sp"
+      # test-only key pair, as the IdP refuses the sample keys (HAS-754)
+      SAML_CERT_FILE: 'certs/test-idp.crt'
+      SAML_KEY_FILE: 'certs/test-idp.key'
       OAUTH_JWKS_URI: 'http://jwt.doc:3000/.well-known/jwks.json'
       OAUTH_AUDIENCE: 'api://25b17cdb-4c8d-434c-9a21-86d67ac501d1'
       OAUTH_ISSUER: 'http://jwt.doc:3000/'

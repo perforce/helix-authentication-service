@@ -91,6 +91,20 @@ describe('ValidateSamlResponse use case', function () {
     }
   })
 
+  it('should reject every response when no service provider is configured (HAS-754)', async function () {
+    // arrange
+    const usecase = makeUsecase({})
+    const body = await generateResponse('request790')
+    try {
+      // act
+      await usecase(options, body)
+      assert.fail('should have raised error')
+    } catch (err) {
+      // assert
+      assert.include(err.message, 'audience not permitted: urn:example:sp')
+    }
+  })
+
   it('should accept an audience matching a glob in the IdP configuration', async function () {
     // arrange
     const usecase = makeUsecase({ 'urn:swarm-*:sp': { acsUrl: 'https://swarm.example.com/acs' } })

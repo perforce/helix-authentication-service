@@ -1,9 +1,10 @@
 //
 // Copyright 2026 Perforce Software
 //
+import * as fs from 'node:fs'
 import * as zlib from 'node:zlib'
 import { assert } from 'chai'
-import { afterEach, before, describe, it } from 'mocha'
+import { after, afterEach, before, describe, it } from 'mocha'
 import request from 'supertest'
 // Load the test environment before the bulk of our code initializes, otherwise
 // it will be too late due to the `import` early-binding behavior.
@@ -128,6 +129,12 @@ describe('SAML message size and parsing limits (HAS-749)', function () {
 
   before(async function () {
     app = await createApp()
+    // the IdP configuration shipped with the service is empty (HAS-754)
+    temporaryRepository.set('IDP_CONFIG', fs.readFileSync('test/fixtures/saml_idp.conf.cjs', 'utf8'))
+  })
+
+  after(function () {
+    temporaryRepository.delete('IDP_CONFIG')
   })
 
   it('should reject a malformed SAMLRequest at /saml/login quickly', async function () {
@@ -346,5 +353,70 @@ describe('SAML response rejection at /saml/sso (HAS-751)', function () {
     } finally {
       redisConnector.get = get
     }
+  })
+})
+
+describe('SAML identity provider routes (HAS-754)', function () {
+  // network calls on the build system can be very slow
+  this.timeout(60000)
+  let app
+  const idpConfig = fs.readFileSync('test/fixtures/saml_idp.conf.cjs', 'utf8')
+  // body of the sample server certificate, which must never be published
+  const sampleCertLine = fs.readFileSync('certs/server.crt', 'utf8').split('\n')[1]
+
+  before(async function () {
+    app = await createApp()
+  })
+
+  afterEach(function () {
+    temporaryRepository.clear()
+  })
+
+  it('should not offer the IdP routes when no service provider is configured', async function () {
+    temporaryRepository.set('IDP_CONFIG', {})
+    for (const [method, url] of [['get', '/saml/idp/metadata'], ['get', '/saml/login'], ['post', '/saml/validate']]) {
+      const res = await request(app)[method](url)
+      assert.equal(res.status, 404, `${method} ${url}`)
+    }
+  })
+
+  it('should refuse to publish IdP metadata with a sample key', async function () {
+    // the test configuration uses certs/server.crt and certs/server.key
+    temporaryRepository.set('IDP_CONFIG', idpConfig)
+    const res = await request(app).get('/saml/idp/metadata')
+    assert.equal(res.status, 500)
+    assert.include(res.text, 'SAML IdP is not available')
+    assert.notInclude(res.text, sampleCertLine)
+    assert.notInclude(res.text, 'sample')
+  })
+
+  it('should refuse to validate a SAML response with a sample key', async function () {
+    temporaryRepository.set('IDP_CONFIG', idpConfig)
+    temporaryRepository.set('ASSUME_CLIENT_AUTHORIZED', 'true')
+    const res = await request(app).post('/saml/validate').type('form').send({ SAMLResponse: 'unused' })
+    assert.equal(res.status, 500)
+    assert.include(res.text, 'SAML IdP is not available')
+    assert.notInclude(res.text, 'sample')
+  })
+
+  it('should refuse a sample key given as the SAML key alone', async function () {
+    // an own certificate does not help if the signing key is a sample
+    temporaryRepository.set('IDP_CONFIG', idpConfig)
+    temporaryRepository.set('SAML_CERT_FILE', 'test/fixtures/expired_server.crt')
+    temporaryRepository.set('SAML_KEY_FILE', 'certs/cluster.key')
+    const res = await request(app).get('/saml/idp/metadata')
+    assert.equal(res.status, 500)
+  })
+
+  it('should publish IdP metadata with a certificate and key of your own', async function () {
+    temporaryRepository.set('IDP_CONFIG', idpConfig)
+    temporaryRepository.set('SAML_CERT_FILE', 'test/fixtures/expired_server.crt')
+    temporaryRepository.set('SAML_KEY_FILE', 'test/fixtures/expired_server.key')
+    const ownCertLine = fs.readFileSync('test/fixtures/expired_server.crt', 'utf8').split('\n')[1]
+    const res = await request(app).get('/saml/idp/metadata')
+    assert.equal(res.status, 200)
+    assert.match(res.headers['content-type'], /xml/)
+    assert.include(res.text, 'urn:auth-service:idp')
+    assert.include(res.text, ownCertLine.slice(0, 40))
   })
 })
