@@ -28,8 +28,11 @@ systemctl stop dnf-makecache.timer
 sleep 60
 
 echo -e '\nInstalling helix-auth-svc package...\n'
+# Install with all repositories disabled: the package needs only what the test
+# image already has (shadow-utils, systemd), and reaching the Rocky mirrors from
+# the build agents is unreliable, so a metadata download must not fail the test.
 tar zxf helix-auth-svc-centos9.tgz
-yum -y install ./yum/rhel/9/x86_64/helix-auth-svc-*.rpm
+yum -y --disablerepo='*' install ./yum/rhel/9/x86_64/helix-auth-svc-*.rpm
 
 # ensure the package is fully installed
 rpm -qa helix-auth-svc | grep -q helix-auth-svc || { echo 'package install failed' ; exit 1; }
@@ -55,7 +58,7 @@ systemctl status helix-auth | grep 'Active: active' || { echo 'service not activ
 
 # finally remove the package to make sure that does not fail horribly
 echo -e '\nRemoving helix-auth-svc package...\n'
-yum -y erase helix-auth-svc
+yum -y --disablerepo='*' erase helix-auth-svc
 test ! -f /etc/systemd/system/helix-auth.service
 cat <<EOT
 
