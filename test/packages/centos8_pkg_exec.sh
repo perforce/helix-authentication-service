@@ -47,6 +47,20 @@ for KEYFILE in /opt/perforce/helix-auth-svc/certs/*.key /opt/perforce/helix-auth
     test "$(stat -c '%U:%a' "$KEYFILE")" = 'p4auth:600' || { echo "$KEYFILE is not mode 600 owned by p4auth" ; exit 1; }
 done
 
+# ensure the installation has its own certificate, signed by the bundled CA,
+# rather than the sample whose private key is public (HAS-754)
+grep -qx "CERT_FILE='certs/local.crt'" /opt/perforce/helix-auth-svc/.env || { echo '.env CERT_FILE is not certs/local.crt' ; exit 1; }
+grep -qx "KEY_FILE='certs/local.key'" /opt/perforce/helix-auth-svc/.env || { echo '.env KEY_FILE is not certs/local.key' ; exit 1; }
+/opt/perforce/helix-auth-svc/bin/node -e "
+const crypto = require('node:crypto')
+const fs = require('node:fs')
+const load = (name) => new crypto.X509Certificate(fs.readFileSync('/opt/perforce/helix-auth-svc/certs/' + name))
+const local = load('local.crt')
+if (local.publicKey.equals(load('server.crt').publicKey)) { throw new Error('local.crt uses the sample key') }
+if (!local.checkIssued(load('ca.crt'))) { throw new Error('local.crt is not issued by ca.crt') }
+if (!local.checkPrivateKey(crypto.createPrivateKey(fs.readFileSync('/opt/perforce/helix-auth-svc/certs/local.key')))) { throw new Error('local.key does not match local.crt') }
+" || { echo 'certs/local.crt is not a valid per-install certificate' ; exit 1; }
+
 # ensure the package.json has the expected version string
 grep -qE 'P4AS/noarch/20..\..+?/.+' /opt/perforce/helix-auth-svc/package.json || { echo 'package.json missing version' ; exit 1; }
 

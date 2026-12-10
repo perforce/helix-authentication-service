@@ -1,6 +1,19 @@
 # Certificates
 
-This directory contains several certificates used for development.
+This directory contains several certificates used for development. Their
+private keys are public, as they are shipped with P4AS, so they must not be
+used to secure a real installation. P4AS logs an error at startup for each
+setting that refers to one of them.
+
+## Installation
+
+A new installation (`install.sh`, or the deb or rpm package, whenever they
+create the `.env` file) generates `local.crt` and `local.key` in this directory,
+a certificate and key unique to that installation, and sets `CERT_FILE` and
+`KEY_FILE` to them. The certificate is issued for the host name of the machine
+and signed by `ca.crt`, which the extension trusts by default. An upgrade keeps
+the existing configuration and certificates. `bin/certgen.js` can generate
+replacements, for example `bin/certgen.js --server-path certs/local.crt`.
 
 ## Files
 

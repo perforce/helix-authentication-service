@@ -66,6 +66,19 @@ case "$1" in
             echo "SESSION_SECRET='$(head -c 24 /dev/urandom | base64)'" >> ${INSTALLPREFIX}/.env
             # the file contains secrets, restrict it to the owner (HAS-735)
             chmod 600 ${INSTALLPREFIX}/.env
+            # Generate a certificate and key unique to this installation, rather
+            # than use the sample pair in certs/, whose private key is public
+            # (HAS-754). Signed by CA_CERT_FILE, as the extension expects by
+            # default. The chown and chmod below then apply to the new key.
+            if ${INSTALLPREFIX}/bin/node ${INSTALLPREFIX}/bin/certgen.js --allow-root -m \
+                    --server-path certs/local.crt >/dev/null; then
+                sed -i -e '/^CERT_FILE=/d' -e '/^KEY_FILE=/d' ${INSTALLPREFIX}/.env
+                echo "CERT_FILE='certs/local.crt'" >> ${INSTALLPREFIX}/.env
+                echo "KEY_FILE='certs/local.key'" >> ${INSTALLPREFIX}/.env
+            else
+                rm -f ${INSTALLPREFIX}/certs/local.crt ${INSTALLPREFIX}/certs/local.key
+                echo 'Could not generate a certificate for this installation; the sample certificate in certs/ is in use.' >&2
+            fi
         fi
         # ensure the service account can write to the installation path
         chown -R "$SVC_OWNER" "$INSTALLPREFIX"

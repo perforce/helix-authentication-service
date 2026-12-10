@@ -38,6 +38,7 @@ install -d %{buildroot}%{installprefix}/public
 install -d %{buildroot}%{installprefix}/routes
 install -d %{buildroot}%{installprefix}/views
 
+cp -p bin/certgen.js %{buildroot}%{installprefix}/bin/certgen.js
 cp -p bin/configure-auth-service.js %{buildroot}%{installprefix}/bin/configure-auth-service.js
 install -m 0755 bin/configure-auth-service.sh %{buildroot}%{installprefix}/bin/configure-auth-service.sh
 install -m 0755 bin/node %{buildroot}%{installprefix}/bin/node
@@ -129,6 +130,19 @@ if [ ! -f "%{installprefix}/.env" ] && [ ! -f "%{installprefix}/config.toml" ]; 
     echo "SESSION_SECRET='$(head -c 24 /dev/urandom | base64)'" >> %{installprefix}/.env
     # the file contains secrets, restrict it to the owner (HAS-735)
     chmod 600 %{installprefix}/.env
+    # Generate a certificate and key unique to this installation, rather than
+    # use the sample pair in certs/, whose private key is public (HAS-754).
+    # Signed by CA_CERT_FILE, as the extension expects by default. The chown
+    # and chmod below then apply to the new key.
+    if %{installprefix}/bin/node %{installprefix}/bin/certgen.js --allow-root -m \
+            --server-path certs/local.crt >/dev/null; then
+        sed -i -e '/^CERT_FILE=/d' -e '/^KEY_FILE=/d' %{installprefix}/.env
+        echo "CERT_FILE='certs/local.crt'" >> %{installprefix}/.env
+        echo "KEY_FILE='certs/local.key'" >> %{installprefix}/.env
+    else
+        rm -f %{installprefix}/certs/local.crt %{installprefix}/certs/local.key
+        echo 'Could not generate a certificate for this installation; the sample certificate in certs/ is in use.' >&2
+    fi
 fi
 
 # ensure the service account can write to the installation path
