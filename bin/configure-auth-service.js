@@ -1177,7 +1177,8 @@ async function checkSuperUser() {
     error('No P4PORT or P4USER specified')
     return 1
   }
-  const P4PASSWD = ALL_SETTINGS.get('P4PASSWD')
+  // a password not given at all is treated like an empty one (HAS-757)
+  const P4PASSWD = ALL_SETTINGS.get('P4PASSWD') || ''
   if (P4PASSWD.trim().length === 0) {
     console.info('P4PASSWD is empty or is whitespace. Skipping Helix server login.')
   } else if (P4PASSWD.match(/[A-Za-z0-9]/) && P4PASSWD.length === 32) {
@@ -1285,6 +1286,23 @@ function validateAuthInputs() {
 
 // Validate inputs for the user provisioning feature.
 async function validateScimInputs() {
+  // Any of --bearer-token, --p4port, --super, and --superpassword enables user
+  // provisioning, which needs the server and super user; report what is
+  // missing rather than fail on it later (HAS-757).
+  if (!ALL_SETTINGS.get('P4PORT')) {
+    error('User provisioning requires the P4PORT of the Helix server; provide it with --p4port.')
+    return 1
+  }
+  if (!ALL_SETTINGS.get('P4USER')) {
+    error('User provisioning requires the name of a super user; provide it with --super.')
+    return 1
+  }
+  // Without a password, no ticket is stored for the service, which would then
+  // fail at runtime; a previous run may have left one in the configuration.
+  if (!INTERACTIVE && !ALL_SETTINGS.get('P4PASSWD')) {
+    error('User provisioning requires the password of the super user; provide it with --superpassword.')
+    return 1
+  }
   if (validateP4port(ALL_SETTINGS.get('P4PORT')) !== 0) {
     return 1
   }
@@ -1366,6 +1384,10 @@ function validateProtocol(protocol) {
 
 // Validate first argument represents a valid P4PORT value.
 function validateP4port(p4port) {
+  if (!p4port) {
+    error('A P4PORT must be provided.')
+    return 1
+  }
   const PROTOS = 'tcp tcp4 tcp6 tcp46 tcp64 ssl ssl4 ssl6 ssl46 ssl64'.split(' ')
   let PROTO = ''
   let PNUM
@@ -1400,7 +1422,7 @@ function validateP4port(p4port) {
 
 // Validate first argument represents a valid Perforce username.
 function validateP4user(p4user) {
-  if (p4user === '' || !p4user.match(/^[a-zA-Z]+/)) {
+  if (!p4user || !p4user.match(/^[a-zA-Z]+/)) {
     error('Username must start with a letter.')
     return 1
   }

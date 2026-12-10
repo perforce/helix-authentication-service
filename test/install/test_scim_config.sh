@@ -61,6 +61,25 @@ sudo grep -q 'P4PORT' helix-auth-svc/.env && { echo '.env contains forbidden P4P
 sudo grep -q 'P4PASSWD' helix-auth-svc/.env && { echo '.env contains forbidden P4PASSWD' ; exit 1; }
 sudo rm helix-auth-svc/.env
 
+# user provisioning options without the Helix server or super user must be
+# reported as missing, not crash the script with a TypeError (HAS-757)
+OUTPUT=$(sudo -u p4auth ./helix-auth-svc/bin/configure-auth-service.sh -n -m \
+    --base-url https://localhost:3000 \
+    --bearer-token 'keyboard cat' 2>&1) && { echo 'configure accepted --bearer-token without --p4port' ; exit 1; }
+echo "$OUTPUT" | grep -q 'TypeError' && { echo 'configure crashed without --p4port' ; exit 1; }
+echo "$OUTPUT" | grep -q 'provide it with --p4port' || { echo 'configure did not report missing --p4port' ; exit 1; }
+OUTPUT=$(sudo -u p4auth ./helix-auth-svc/bin/configure-auth-service.sh -n -m \
+    --base-url https://localhost:3000 \
+    --bearer-token 'keyboard cat' --p4port 0.0.0.0:1666 2>&1) && { echo 'configure accepted --p4port without --super' ; exit 1; }
+echo "$OUTPUT" | grep -q 'TypeError' && { echo 'configure crashed without --super' ; exit 1; }
+echo "$OUTPUT" | grep -q 'provide it with --super\.' || { echo 'configure did not report missing --super' ; exit 1; }
+OUTPUT=$(sudo -u p4auth ./helix-auth-svc/bin/configure-auth-service.sh -n -m \
+    --base-url https://localhost:3000 \
+    --bearer-token 'keyboard cat' --p4port 0.0.0.0:1666 --super super 2>&1) && { echo 'configure accepted --super without --superpassword' ; exit 1; }
+echo "$OUTPUT" | grep -q 'TypeError' && { echo 'configure crashed without --superpassword' ; exit 1; }
+echo "$OUTPUT" | grep -q 'provide it with --superpassword' || { echo 'configure did not report missing --superpassword' ; exit 1; }
+test ! -f helix-auth-svc/.env || { echo 'configure wrote .env despite invalid input' ; exit 1; }
+
 sudo -u p4auth ./helix-auth-svc/bin/configure-auth-service.sh -n \
     --base-url https://localhost:3000 \
     --bearer-token 'keyboard cat' \
