@@ -374,10 +374,12 @@ function generate_server_cert() {
 # Restrict the private keys in certs/, both the bundled development keys and
 # any replacement an administrator copies there, to their owner (HAS-750).
 function restrict_private_keys() {
-    if [ -d "${INSTALLPREFIX}/certs" ]; then
-        sudo find "${INSTALLPREFIX}/certs" -maxdepth 1 -type f \
-            \( -name '*.key' -o -name '*.p12' -o -name '*.pfx' \) -exec chmod 600 {} +
-    fi
+    # use a glob rather than find, which minimal container images (e.g.
+    # rockylinux:8) do not include; expand it as root in case the invoking
+    # user cannot read the directory
+    sudo sh -c 'for KEYFILE in "$1"/certs/*.key "$1"/certs/*.p12 "$1"/certs/*.pfx; do
+        if [ -f "$KEYFILE" ]; then chmod 600 "$KEYFILE"; fi
+    done' sh "${INSTALLPREFIX}"
 }
 
 # Create the systemd service unit, enable, and start.
