@@ -42,6 +42,20 @@ Important Notes
     --session-secret, for this purpose. The old well-known value is never used.
     Docker and Kubernetes deployments that use Redis must now provide a value.
 
+    The sample certificates and keys in the certs/ directory are for
+    development only; their private keys are public. P4AS now logs an error
+    at startup for each of CERT_FILE, KEY_FILE, SAML_CERT_FILE, SAML_KEY_FILE,
+    and CA_CERT_FILE that names a sample certificate or key, including copies
+    and certificates reissued on a sample key, and will not act as a SAML
+    identity provider with a sample key (HAS-754). New installations generate
+    a certificate and key unique to the installation; existing installations
+    should replace the samples, for example with bin/certgen.js. The sample
+    CA (certs/ca.crt) is still the default CA_CERT_FILE because the default
+    extension's client certificate is signed by it; anyone can create a
+    client certificate that it accepts, so either use a CA of your own or set
+    CLIENT_CERT_FP to the fingerprint of the extension's client certificate
+    and leave CLIENT_CERT_CN unset.
+
 
 Supported Platforms
 
@@ -138,6 +152,35 @@ Upgrade
     the new account, create the 'p4auth' user and group, set SVC_USER and
     SVC_GROUP accordingly, and change the ownership of the installation.
 
+    P4AS no longer acts as a SAML identity provider (IdP) by default
+    (HAS-754). The shipped routes/saml_idp.conf.cjs lists no service
+    providers, and until one is configured the /saml/validate, /saml/login,
+    and /saml/idp/metadata routes return 404. Installations that use P4AS as
+    an IdP, such as for Swarm or for the extension in single-step mode, must
+    add an entry for each service provider to the file named by
+    IDP_CONFIG_FILE. An unmodified saml_idp.conf.cjs is replaced on upgrade;
+    a modified one is kept (the RPM writes the new file as .rpmnew).
+
+    The IdP routes return 500 if the SAML certificate or key is a sample
+    shipped with P4AS, either directly through SAML_CERT_FILE and
+    SAML_KEY_FILE or by falling back to CERT_FILE and KEY_FILE. Create a key
+    pair of your own, for example with bin/certgen.js, and set SAML_CERT_FILE
+    and SAML_KEY_FILE. Give the new certificate to every service provider
+    that trusts P4AS as an IdP (Swarm, for example), and to any IdP that P4AS
+    itself logs in to that holds the old certificate, since the same pair
+    signs SAML requests.
+
+    Upgrades keep the existing CERT_FILE and KEY_FILE settings. To give an
+    existing installation its own certificate, run, for example,
+    `bin/certgen.js --server-path certs/local.crt --update` and restart the
+    service. If certgen.js runs as root (which requires --allow-root), change
+    the owner of the new files to the service account.
+
+    The private keys in the certs/ directory (*.key, *.p12, *.pfx) are now
+    set to mode 600, owned by the service account (HAS-750). If SVC_USER was
+    changed by hand to an account other than the owner of the installation,
+    change the owner of the keys to SVC_USER, or SAML logins will fail.
+
 
 Known Limitations
 
@@ -224,6 +267,26 @@ Bugs fixed in ${ID_REL_BASE} (${ID_REL_BASE}/${ID_PATCH}) (${DATE})
 
     HAS-749 (Change #3164746)
         An unauthenticated SAMLRequest could block the event loop.
+
+    HAS-750 (Change #3173955, 3178444, 3178572)
+        The private keys in the certs/ directory were readable by all users.
+        They are now readable only by the service account.
+
+    HAS-754 (Change #3175844, 3177250)
+        P4AS acted as a SAML identity provider by default using a sample key
+        whose private key is public, allowing forged assertions. The IdP is
+        now disabled until a service provider is configured, refuses to use a
+        sample key, and new installations generate their own certificate.
+        Sample certificates and keys are logged as errors at startup. The RPM
+        package now includes bin/certgen.js, and certgen.js --client prints
+        the SHA-256 fingerprint that CLIENT_CERT_FP expects. See Important
+        Notes and Upgrade.
+
+    HAS-757 (Change #3177370)
+        The configure script crashed when user provisioning options were
+        incomplete. It now reports the missing option and exits. In
+        non-interactive mode, configuring user provisioning now requires
+        --superpassword unless the configuration already holds a ticket.
 
 ----------------------------------------------------------------------
 Other changes in ${ID_REL_BASE} (${ID_REL_BASE}/${ID_PATCH}) (${DATE})
