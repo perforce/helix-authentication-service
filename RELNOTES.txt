@@ -1,6 +1,6 @@
                             Release Notes for
                         P4 Authentication Service (P4AS)
-                            Version 2026.1
+                            Version 2026.2
 
 
 Introduction
