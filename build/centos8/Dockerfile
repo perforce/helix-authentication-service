@@ -18,7 +18,7 @@ RUN retry bash setup_${NODE_VERSION}.x
 RUN retry yum -y --refresh install nodejs
 RUN retry yum -q -y --refresh install rpmdevtools rpm-build curl gcc-c++ git make
 
-ARG ID_REL_BASE=2026.1.0
+ARG ID_REL_BASE=2026.2.0
 ARG ID_PATCH=9999999
 ENV PKGNAME=helix-auth-svc
 ENV DIRNAME=helix-auth-svc-${ID_REL_BASE}
@@ -91,7 +91,7 @@ RUN rpmbuild -bb /root/rpmbuild/SPECS/helix-auth-svc.spec
 # of the --output option to the `docker build` command.
 #
 FROM scratch AS rocky8-export
-ARG ID_REL_BASE=2026.1.0
+ARG ID_REL_BASE=2026.2.0
 ARG ID_PATCH=9999999
 ENV PKGNAME=helix-auth-svc
 ENV PACKAGE_FILENAME=${PKGNAME}-${ID_REL_BASE}-${ID_PATCH}.x86_64.rpm
