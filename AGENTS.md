@@ -1,6 +1,6 @@
-# CLAUDE.md
+# AGENTS.md
 
-This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
+This file provides guidance for coding agents working in this repository.
 
 ## Project Overview
 
@@ -11,8 +11,8 @@ Helix Auth Service (helix-auth-svc) is a Node.js/Express authentication protocol
 ```bash
 npm start           # Start the service (entry: bin/www.js)
 npm test            # All tests (requires Docker — runs docker-compose services)
-npm unit            # Unit tests only (no Docker required)
-npm licenses        # Check dependency licenses
+npm run unit        # Unit tests only (no Docker required)
+npm run licenses    # Check dependency licenses
 
 # Run a single test file
 npx mocha --exit test/features/login/domain/usecases/SomeUseCase.test.js
