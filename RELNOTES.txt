@@ -181,6 +181,12 @@ Upgrade
     changed by hand to an account other than the owner of the installation,
     change the owner of the keys to SVC_USER, or SAML logins will fail.
 
+    If SENTINEL_CONFIG_FILE is set as an environment variable, the service now
+    connects to Redis Sentinel instead of silently using in-memory login state.
+    Like any Redis setup, it then requires SESSION_SECRET (or
+    SESSION_SECRET_FILE) to be set, and will not start without it. Set
+    SESSION_SECRET to the same value on every instance before upgrading.
+
 
 Known Limitations
 
@@ -287,6 +293,13 @@ Bugs fixed in ${ID_REL_BASE} (${ID_REL_BASE}/${ID_PATCH}) (${DATE})
         incomplete. It now reports the missing option and exits. In
         non-interactive mode, configuring user provisioning now requires
         --superpassword unless the configuration already holds a ticket.
+
+    HAS-758 (Change #3180612)
+        IDP_CONFIG_FILE, AUTH_PROVIDERS_FILE and SENTINEL_CONFIG_FILE are now
+        read when set as environment variables. Previously they only took effect
+        in .env or config.toml, and were silently ignored as environment
+        variables. A setting in .env or config.toml still takes precedence over
+        the environment variable.
 
 ----------------------------------------------------------------------
 Other changes in ${ID_REL_BASE} (${ID_REL_BASE}/${ID_PATCH}) (${DATE})
