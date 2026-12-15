@@ -6,6 +6,7 @@ import * as os from 'node:os'
 import * as path from 'node:path'
 import { assert } from 'chai'
 import { after, afterEach, before, describe, it } from 'mocha'
+import mute from 'mute'
 import { BasicConfigRepository } from 'helix-auth-svc/lib/common/data/repositories/BasicConfigRepository.js'
 import { EnvSettingsRepository } from 'helix-auth-svc/lib/common/data/repositories/EnvSettingsRepository.js'
 
@@ -169,7 +170,14 @@ describe('EnvSettingsRepository file settings from environment', function () {
 
   it('should ignore a missing file named in the environment', function () {
     process.env['IDP_CONFIG_FILE'] = path.join(tmpdir, 'no-such-file.cjs')
-    const sut = makeRepository()
+    let sut
+    // Mute the expected missing-file diagnostic during construction.
+    const unmute = mute(process.stderr)
+    try {
+      sut = makeRepository()
+    } finally {
+      unmute()
+    }
     assert.isFalse(sut.has('IDP_CONFIG'))
     assert.isUndefined(sut.get('IDP_CONFIG'))
   })
