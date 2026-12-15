@@ -117,14 +117,14 @@ Third Party Licenses
 Changes in every release: Bugs Fixed, New Functionality
 
 ----------------------------------------------------------------------
-Bugs fixed in ${ID_REL_BASE} (${ID_REL_BASE}/${ID_PATCH}) (${DATE})
+Bugs fixed in 2026.1 (2026.1/3178189) (2026/12/11)
 
     HAS-711
         BEARER_TOKEN no longer has a default, and if the previous default is
         defined in the configuration, a random default will be used instead.
 
 ----------------------------------------------------------------------
-Other changes in ${ID_REL_BASE} (${ID_REL_BASE}/${ID_PATCH}) (${DATE})
+Other changes in 2026.1 (2026.1/3178189) (2026/12/11)
 
     HAS-714
         SESSION_SECRET is no longer in defaults.env and instead is generated.
