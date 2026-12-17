@@ -160,6 +160,7 @@ Upgrade
     add an entry for each service provider to the file named by
     IDP_CONFIG_FILE. An unmodified saml_idp.conf.cjs is replaced on upgrade;
     a modified one is kept (the RPM writes the new file as .rpmnew).
+    See the Upgrading chapter of the P4AS documentation.
 
     The IdP routes return 500 if the SAML certificate or key is a sample
     shipped with P4AS, either directly through SAML_CERT_FILE and
