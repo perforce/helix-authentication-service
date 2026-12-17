@@ -202,14 +202,14 @@ Third Party Licenses
 Changes in every release: Bugs Fixed, New Functionality
 
 ----------------------------------------------------------------------
-New functionality in ${ID_REL_BASE} (${ID_REL_BASE}/${ID_PATCH}) (${DATE})
+New functionality in 2026.2 (2026.2/3183622) (2026/12/15)
 
     HAS-726 (Change #3144433)
         New bin/upgrade_node.js script upgrades the Node.js binary bundled in
         the Linux packages to the latest release of the same major version.
 
 ----------------------------------------------------------------------
-Bugs fixed in ${ID_REL_BASE} (${ID_REL_BASE}/${ID_PATCH}) (${DATE})
+Bugs fixed in 2026.2 (2026.2/3183622) (2026/12/15)
 
     HAS-674 (Change #3039609)
         SCIM user and group member comparisons now ignore case when the
@@ -303,7 +303,7 @@ Bugs fixed in ${ID_REL_BASE} (${ID_REL_BASE}/${ID_PATCH}) (${DATE})
         the environment variable.
 
 ----------------------------------------------------------------------
-Other changes in ${ID_REL_BASE} (${ID_REL_BASE}/${ID_PATCH}) (${DATE})
+Other changes in 2026.2 (2026.2/3183622) (2026/12/15)
 
     HAS-714 (Change #3106447)
         Remove the default SESSION_SECRET and add the SESSION_SECRET_FILE
