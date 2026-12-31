@@ -45,7 +45,7 @@
     "express": "^5.2.1",
     "express-rate-limit": "^8.5.2",
     "express-session": "^1.19.0",
-    "glob": "^14.0.3",
+    "glob": "^15.0.14",
     "helmet": "^8.1.0",
     "http-errors": "^2.0.0",
     "jose": "^6.1.0",
